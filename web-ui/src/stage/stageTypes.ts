@@ -9,7 +9,7 @@ export interface Workflow { nodes: WorkflowNode[]; edges: WorkflowEdge[]; max_fi
 export type NodeState = 'idle' | 'running' | 'waiting' | 'done' | 'skipped';
 export type RunStatus =
   | 'idle' | 'running' | 'awaiting_approval' | 'completed' | 'declined' | 'failed';
-export type AuditRoute = 'FIX' | 'REPLAY' | 'WORKING';
+export type AuditRoute = 'FIX' | 'REPLAY' | 'WORKING' | 'SCREEN';
 
 /** One SSE message: event name = type, data = JSON with seq, type, run_id, ts + fields. */
 export interface AuditEvent {
@@ -77,6 +77,7 @@ export interface StageState {
   approval?: { interruptId?: string; message?: string; payload: ApprovalPayload };
   decision?: { approved: boolean; rungs?: number; note?: string; approvedBy?: string };
   brief?: string;
+  briefDocument?: string;
   result?: Record<string, unknown>;
   error?: string;
   lastSeq: number;

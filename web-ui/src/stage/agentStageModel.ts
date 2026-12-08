@@ -10,7 +10,7 @@ export function initialState(workflow: Workflow): StageState {
   return { status: 'idle', nodes, loopActive: false, transcript: [], lastSeq: -1 };
 }
 
-const ROUTES: AuditRoute[] = ['FIX', 'REPLAY', 'WORKING'];
+const ROUTES: AuditRoute[] = ['FIX', 'REPLAY', 'WORKING', 'SCREEN'];
 const asStr = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
 const asNum = (v: unknown): number | undefined => (typeof v === 'number' ? v : undefined);
 
@@ -43,8 +43,8 @@ function patchNode(s: StageState, id: string, p: Partial<NodeView>): StageState[
 
 /** Nodes reachable only through one route (shared tail nodes belong to no route). */
 export function routeMembers(wf: Workflow): Record<AuditRoute, Set<string>> {
-  const out: Record<AuditRoute, Set<string>> = { FIX: new Set(), REPLAY: new Set(), WORKING: new Set() };
-  const reach: Record<AuditRoute, Set<string>> = { FIX: new Set(), REPLAY: new Set(), WORKING: new Set() };
+  const out: Record<AuditRoute, Set<string>> = { FIX: new Set(), REPLAY: new Set(), WORKING: new Set(), SCREEN: new Set() };
+  const reach: Record<AuditRoute, Set<string>> = { FIX: new Set(), REPLAY: new Set(), WORKING: new Set(), SCREEN: new Set() };
   for (const r of ROUTES) {
     const stack = wf.edges.filter((e) => e.route === r).map((e) => e.to);
     while (stack.length) {
@@ -144,6 +144,8 @@ export function reduce(state: StageState, ev: AuditEvent, wf: Workflow): StageSt
     }
     case 'brief':
       return { ...base, brief: asStr(ev.text) };
+    case 'brief_document':
+      return { ...base, briefDocument: asStr(ev.markdown) };
     case 'run_completed': {
       const status = ev.status === 'declined' ? 'declined' : 'completed';
       return { ...base, status, result: (ev.result as Record<string, unknown>) ?? undefined, loopActive: false };

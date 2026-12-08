@@ -1,8 +1,8 @@
 import type { Workflow } from './stageTypes';
 
 /**
- * Layout/topology taken from the handoff PDF (15 nodes, 3 routes, 1 loop, 1 human step).
- * Captions and edges match the live GET /workflow response (checked 2026-12-08); a live fetch still replaces them.
+ * Layout/topology taken from the built agent/network_audit backend (19 nodes, 4 routes, 1 loop, 1 human
+ * step). Matches docs/network_audit_samples/workflow.json (checked 2026-12-08); a live fetch still replaces it.
  */
 export const DEFAULT_WORKFLOW: Workflow = {
   max_fix_attempts: 3,
@@ -20,8 +20,12 @@ export const DEFAULT_WORKFLOW: Workflow = {
     { id: 'handoff_to_track1', kind: 'tool', title: 'Handoff to Track 1', does: 'Builds the network patch and bounce-risk edges and sends them to the cohort optimizer.' },
     { id: 'replay_builder', kind: 'tool', title: 'Replay builder', does: 'Finds a late and an on-time child from the same clinic and coordinator.' },
     { id: 'working_well_finder', kind: 'tool', title: 'Working-well finder', does: 'Finds routes and capacity that work and should be protected.' },
+    { id: 'screening_planner', kind: 'tool', title: 'Screening planner', does: 'Picks screening days only where referrals can finish inside 45 days; compares with hub fixes.' },
+    { id: 'pathway_builder', kind: 'tool', title: 'Pathway builder', does: 'Traces the breached path and the <=45-day route hop by hop; runs the zero-vehicle travel guardrail.' },
+    { id: 'caregiver_note_writer', kind: 'llm', title: 'Caregiver note writer', does: "Writes the family's next steps with target dates in English and Spanish; dates are checked, template fallback." },
     { id: 'brief_prep', kind: 'tool', title: 'Brief prep', does: 'Collects results for the brief.' },
     { id: 'brief_writer', kind: 'llm', title: 'Brief writer', does: 'Writes the plain-language brief.' },
+    { id: 'brief_assembler', kind: 'tool', title: 'Brief assembler', does: 'Builds the 45-Day Pathway & Bottleneck Brief: traced paths, fix, equity, caregiver note.' },
   ],
   edges: [
     { from: 'audit_planner', to: 'chain_tracer' },
@@ -34,19 +38,24 @@ export const DEFAULT_WORKFLOW: Workflow = {
     { from: 'bottleneck_analyst', to: 'fix_proposer', route: 'FIX' },
     { from: 'bottleneck_analyst', to: 'replay_builder', route: 'REPLAY' },
     { from: 'bottleneck_analyst', to: 'working_well_finder', route: 'WORKING' },
+    { from: 'bottleneck_analyst', to: 'screening_planner', route: 'SCREEN' },
+    { from: 'screening_planner', to: 'brief_prep' },
     { from: 'fix_proposer', to: 'fix_simulator' },
     { from: 'fix_simulator', to: 'fix_proposer', route: 'RETRY' },
     { from: 'fix_simulator', to: 'equity_auditor', route: 'DONE' },
     { from: 'equity_auditor', to: 'approval_gate' },
     { from: 'approval_gate', to: 'handoff_to_track1' },
-    { from: 'handoff_to_track1', to: 'brief_prep' },
-    { from: 'replay_builder', to: 'brief_prep' },
-    { from: 'working_well_finder', to: 'brief_prep' },
+    { from: 'handoff_to_track1', to: 'pathway_builder' },
+    { from: 'replay_builder', to: 'pathway_builder' },
+    { from: 'working_well_finder', to: 'pathway_builder' },
+    { from: 'pathway_builder', to: 'caregiver_note_writer' },
+    { from: 'caregiver_note_writer', to: 'brief_prep' },
     { from: 'brief_prep', to: 'brief_writer' },
+    { from: 'brief_writer', to: 'brief_assembler' },
   ],
 };
 
-/** Column/row slots (col 0..7, y in px) for the default 15 ids; unknown ids fall to a bottom row. */
+/** Column/row slots (col 0..13, y in px) for the default 19 ids; unknown ids fall to a bottom row. */
 export const NODE_SLOTS: Record<string, { col: number; y: number }> = {
   audit_planner: { col: 0, y: 170 },
   chain_tracer: { col: 1, y: 40 },
@@ -58,9 +67,13 @@ export const NODE_SLOTS: Record<string, { col: number; y: number }> = {
   fix_simulator: { col: 5, y: 40 },
   equity_auditor: { col: 6, y: 40 },
   approval_gate: { col: 7, y: 40 },
-  handoff_to_track1: { col: 7, y: 140 },
-  replay_builder: { col: 4, y: 230 },
-  working_well_finder: { col: 4, y: 320 },
-  brief_prep: { col: 6, y: 270 },
-  brief_writer: { col: 7, y: 270 },
+  handoff_to_track1: { col: 8, y: 40 },
+  replay_builder: { col: 4, y: 170 },
+  working_well_finder: { col: 4, y: 260 },
+  screening_planner: { col: 4, y: 340 },
+  pathway_builder: { col: 9, y: 170 },
+  caregiver_note_writer: { col: 10, y: 170 },
+  brief_prep: { col: 11, y: 170 },
+  brief_writer: { col: 12, y: 170 },
+  brief_assembler: { col: 13, y: 170 },
 };

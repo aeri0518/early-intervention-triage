@@ -5,10 +5,15 @@ when the BigQuery backend is active, and plain function tools over the same anal
 """
 from __future__ import annotations
 
+import asyncio
+import logging
+
 from . import analysis as A
 from . import screening as S
 from .config import get_settings
 from .data import get_backend
+
+log = logging.getLogger(__name__)
 
 READ_ONLY_MCP_TOOLS = ["list_dataset_ids", "list_table_ids", "get_dataset_info", "get_table_info",
                        "execute_sql_readonly"]
@@ -65,8 +70,19 @@ def _bq_auth_headers(_ctx=None) -> dict[str, str]:
 def bigquery_mcp_toolset():
     from google.adk.tools.mcp_tool import McpToolset, StreamableHTTPConnectionParams
 
-    return McpToolset(
-        connection_params=StreamableHTTPConnectionParams(url=get_settings().bigquery_mcp_url, timeout=60),
+    class BoundedMcpToolset(McpToolset):
+        """Lists the MCP tools with a time limit; on failure the agent keeps its plain tools."""
+
+        async def get_tools(self, readonly_context=None):
+            try:
+                return await asyncio.wait_for(super().get_tools(readonly_context), get_settings().mcp_list_timeout_s)
+            except Exception as e:  # timeout, auth or network: degrade, never hang
+                log.warning("BigQuery MCP tools unavailable (%s: %s); continuing without them", type(e).__name__, e)
+                return []
+
+    return BoundedMcpToolset(
+        connection_params=StreamableHTTPConnectionParams(url=get_settings().bigquery_mcp_url, timeout=15,
+                                                         sse_read_timeout=30),
         tool_filter=READ_ONLY_MCP_TOOLS,
         header_provider=_bq_auth_headers,
     )

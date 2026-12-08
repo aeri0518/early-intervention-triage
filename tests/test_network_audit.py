@@ -9,7 +9,7 @@ from agent.network_audit import api
 from agent.network_audit import pathway as P
 from agent.network_audit.data import get_backend
 from agent.network_audit.server import app
-from fake_llm import CALLS, FakeLlm
+from fake_llm import CALLS, FakeLlm, HangingContextLlm
 
 
 @pytest.fixture(scope="module")
@@ -221,6 +221,20 @@ def test_insight_card_sets_route(client):
     s = _wait(client, rid)
     assert s["node_status"]["working_well_finder"] == "done"
     assert client.post("/api/audit/runs", json={"question": "abc", "insight_id": "nope"}).status_code == 404
+
+
+def test_context_timeout_falls_back(client, monkeypatch):
+    """A stuck context LLM or MCP server must not stall the run."""
+    monkeypatch.setenv("AUDIT_CONTEXT_TIMEOUT", "1")
+    api.set_manager(api.RunManager(llm_mode="gemini", model=HangingContextLlm()))
+    try:
+        rid = client.post("/api/audit/runs", json={"question": "Would a bilingual evaluator at 016 fix it?"}).json()["run_id"]
+        s = _wait(client, rid)
+        assert s["status"] == "awaiting_approval", s.get("error")
+        ctx = [e for e in s["events"] if e["type"] == "node_completed" and e["node"] == "context_agent"]
+        assert len(ctx) == 1 and ctx[0]["data"]["source"] == "fallback"
+    finally:
+        api.set_manager(None)
 
 
 # ---------- Track 3: screening planner ----------

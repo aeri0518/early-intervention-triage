@@ -29,6 +29,9 @@ class Settings:
     bigquery_mcp_url: str = field(default_factory=lambda: os.getenv("BIGQUERY_MCP_URL", "https://bigquery.googleapis.com/mcp"))
     # Optional Track 1 endpoint that re-runs the 100-child cohort on a patched network.
     track1_cohort_url: str = field(default_factory=lambda: os.getenv("TRACK1_COHORT_URL", ""))
+    # Upper bounds so a slow MCP server or model can never hang a run.
+    context_timeout_s: float = field(default_factory=lambda: float(os.getenv("AUDIT_CONTEXT_TIMEOUT", "45")))
+    mcp_list_timeout_s: float = field(default_factory=lambda: float(os.getenv("AUDIT_MCP_LIST_TIMEOUT", "20")))
     clock_days: int = 45
     max_fix_attempts: int = 3
     far_trip_km: float = 60.0

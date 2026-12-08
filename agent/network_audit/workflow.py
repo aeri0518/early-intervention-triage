@@ -20,6 +20,7 @@ same node names are deterministic functions, so the graph, events and API are id
 """
 from __future__ import annotations
 
+import asyncio
 import datetime as dt
 import json
 import logging
@@ -29,7 +30,7 @@ from typing import Any, Literal, Optional
 
 from google.adk import Context, Event, Workflow
 from google.adk.events.request_input import RequestInput
-from google.adk.workflow import JoinNode
+from google.adk.workflow import JoinNode, node
 from pydantic import BaseModel, Field
 
 from . import analysis as A
@@ -630,7 +631,7 @@ def _gemini_nodes(model: Any = None) -> dict:
             "Return JSON only."),
     )
     context = LlmAgent(
-        name="context_agent", model=model, tools=T.context_tools(),
+        name="context_llm", model=model, tools=T.context_tools(),
         instruction=(
             f"You gather network context for the audit in state {s.state}. Use the BigQuery tools read-only on dataset "
             f"{s.dataset}: agency 45-day rates (idea_part_c_agency_performance), provider waitlists and bilingual flags "
@@ -660,7 +661,35 @@ def _gemini_nodes(model: Any = None) -> dict:
         name="caregiver_note_writer", model=model, output_schema=CaregiverNote, output_key="caregiver_note_raw",
         instruction=P.CAREGIVER_INSTRUCTION + "{caregiver_facts}\nReturn JSON only.",
     )
-    return {"planner": planner, "context": context, "proposer": proposer, "brief": brief, "note": note}
+    return {"planner": planner, "context": make_context_node(context), "proposer": proposer, "brief": brief,
+            "note": note}
+
+
+def make_context_node(llm_agent):
+    """Runs the MCP-backed context LLM with a time limit, falling back to direct reads.
+
+    The node keeps the name context_agent, so the UI and events are unchanged; the LLM's
+    tool calls stream under it.
+    """
+
+    async def context_agent(ctx: Context, node_input: Any):
+        limit = get_settings().context_timeout_s
+        try:
+            async with asyncio.timeout(limit):
+                text = await ctx.run_node(llm_agent, node_input)
+            text = text if isinstance(text, str) else json.dumps(_as_dict(text))[:1500]
+            ctx.state["context_summary"] = text
+            return {"summary": text, "source": "gemini"}
+        except Exception as e:  # includes TimeoutError: a slow MCP server must not stall the audit
+            log.warning("context_llm failed or timed out after %ss: %s: %s", limit, type(e).__name__, e)
+            out = A.network_context(_b())
+            out["summary"] = f"Context agent did not finish within {limit:g}s; used direct reads. " + out["summary"]
+            out["source"] = "fallback"
+            out["fallback_reason"] = type(e).__name__
+            ctx.state["context_summary"] = out["summary"]
+            return out
+
+    return node(context_agent, rerun_on_resume=True)
 
 
 # ---------- 7. build ----------

@@ -51,7 +51,7 @@ export const WorkflowGraph: React.FC<{ workflow: Workflow; state: StageState }> 
 
   return (
     <div>
-    <svg viewBox="0 0 1116 400" className="w-full" aria-hidden="true">
+    <svg viewBox="0 0 1960 420" className="w-full" aria-hidden="true">
       <defs>
         <marker id="stage-arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
           <path d="M0 0 L8 4 L0 8 z" fill="#94a3b8" />

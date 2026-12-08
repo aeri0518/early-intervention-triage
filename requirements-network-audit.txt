@@ -1,6 +1,7 @@
 google-adk>=2.16.0
 mcp>=1.9
 google-cloud-bigquery>=3.25
+google-cloud-bigquery-storage>=2.25
 db-dtypes>=1.2
 pandas>=2.2
 pyarrow>=16

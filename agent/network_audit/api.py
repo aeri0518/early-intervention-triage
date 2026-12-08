@@ -37,7 +37,9 @@ router = APIRouter(prefix="/api/audit", tags=["network-audit"])
 APP_NAME = "network_audit"
 HIDDEN_NODES = {"capture_question"}            # gemini-mode plumbing, not shown in the UI
 # gemini-mode: the router finishes the planner step; the check finishes the caregiver note step
-NODE_ALIASES = {"plan_router": "audit_planner", "caregiver_note_check": "caregiver_note_writer"}
+NODE_ALIASES = {"plan_router": "audit_planner", "caregiver_note_check": "caregiver_note_writer",
+                "context_llm": "context_agent"}  # the context LLM runs inside the context_agent node
+LLM_CHILD_NODES = {"context_llm"}                # its text output is an agent_message, not a completion
 LLM_DRAFT_NODES = {"audit_planner", "caregiver_note_writer"}  # gemini-mode: raw LLM output shown as agent_message
 TERMINAL = {"completed", "declined", "failed"}
 
@@ -222,7 +224,7 @@ class RunManager:
             return
         if output is None:
             output = text
-        if self.mode == "gemini" and raw in LLM_DRAFT_NODES:
+        if raw in LLM_CHILD_NODES or (self.mode == "gemini" and raw in LLM_DRAFT_NODES):
             await self.emit(run, "agent_message", node=node, text=json.dumps(jsonable(_dump(output)))[:600])
             return
         data = _dump(output)

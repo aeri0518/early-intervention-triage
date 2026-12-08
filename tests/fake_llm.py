@@ -47,3 +47,14 @@ class FakeLlm(BaseLlm):
         else:
             yield _text("Switch coordinator 012 to e-referral: 7 of 7 late children clear the 45-day clock. "
                         "Extra slots at hub 016 clear none. Data are synthetic.")
+
+
+class HangingContextLlm(FakeLlm):
+    """Like FakeLlm, but the context agent never answers (simulates a stuck MCP server)."""
+
+    async def generate_content_async(self, llm_request, stream: bool = False):
+        import asyncio
+        if "You gather network context" in str(llm_request.config.system_instruction or ""):
+            await asyncio.sleep(3600)
+        async for r in super().generate_content_async(llm_request, stream):
+            yield r

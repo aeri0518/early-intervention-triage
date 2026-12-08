@@ -6,7 +6,7 @@ export const DEFAULT_BASE =
 
 const EVENT_TYPES = [
   'run_started', 'node_started', 'node_completed', 'tool_call', 'tool_result', 'agent_message',
-  'awaiting_approval', 'approval_received', 'brief', 'run_completed', 'run_failed',
+  'awaiting_approval', 'approval_received', 'brief', 'brief_document', 'run_completed', 'run_failed',
 ];
 
 async function j<T>(res: Response): Promise<T> {
