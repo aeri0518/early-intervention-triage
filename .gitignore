@@ -26,3 +26,9 @@ Thumbs.db
 !data/*.parquet
 *.csv.gz
 path/
+
+# Frontend (React / Vite)
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
