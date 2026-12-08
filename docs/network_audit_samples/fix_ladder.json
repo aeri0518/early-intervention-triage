@@ -1,0 +1,57 @@
+{
+  "summary": "On-time share goes from 41% to 100% across 4 coordinator switches.",
+  "total_chains": 44,
+  "rungs": [
+    {
+      "step": 0,
+      "label": "Today",
+      "on_time_share": 41.0,
+      "on_time": 18,
+      "cumulative_child_days_removed": 0.0
+    },
+    {
+      "step": 1,
+      "label": "+ Coordinator 012 to e-referral",
+      "node_id": "SYN-PROV-NY-012",
+      "fix_type": "e_referral",
+      "cleared": 7,
+      "child_days_removed": 194.0,
+      "on_time": 25,
+      "on_time_share": 57.0,
+      "cumulative_child_days_removed": 194.0
+    },
+    {
+      "step": 2,
+      "label": "+ Coordinator 011 to e-referral",
+      "node_id": "SYN-PROV-NY-011",
+      "fix_type": "e_referral",
+      "cleared": 7,
+      "child_days_removed": 189.0,
+      "on_time": 32,
+      "on_time_share": 73.0,
+      "cumulative_child_days_removed": 383.0
+    },
+    {
+      "step": 3,
+      "label": "+ Coordinator 010 to e-referral",
+      "node_id": "SYN-PROV-NY-010",
+      "fix_type": "e_referral",
+      "cleared": 6,
+      "child_days_removed": 160.0,
+      "on_time": 38,
+      "on_time_share": 86.0,
+      "cumulative_child_days_removed": 543.0
+    },
+    {
+      "step": 4,
+      "label": "+ Coordinator 009 to e-referral",
+      "node_id": "SYN-PROV-NY-009",
+      "fix_type": "e_referral",
+      "cleared": 6,
+      "child_days_removed": 147.0,
+      "on_time": 44,
+      "on_time_share": 100.0,
+      "cumulative_child_days_removed": 690.0
+    }
+  ]
+}

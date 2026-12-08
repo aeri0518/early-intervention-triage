@@ -1,0 +1,227 @@
+{
+  "name": "network_audit",
+  "llm_mode": "offline",
+  "nodes": [
+    {
+      "id": "audit_planner",
+      "kind": "llm",
+      "title": "Audit planner",
+      "does": "Reads the question and picks a route: why, precheck, replay or working_well."
+    },
+    {
+      "id": "chain_tracer",
+      "kind": "tool",
+      "title": "Chain tracer",
+      "does": "ISO GQL traversal of ReferralGraph, 2 to 4 hops per case_chain_id; finds breached chains."
+    },
+    {
+      "id": "flat_baseline",
+      "kind": "tool",
+      "title": "Flat baseline",
+      "does": "Ranks nodes by waitlist, the way a dashboard would, to show what it gets wrong."
+    },
+    {
+      "id": "context_agent",
+      "kind": "llm+mcp",
+      "title": "Context agent",
+      "does": "Reads agency rates and provider facts through the BigQuery MCP server; checks data traps."
+    },
+    {
+      "id": "gather",
+      "kind": "join",
+      "title": "Gather",
+      "does": "Waits for the three parallel agents."
+    },
+    {
+      "id": "bottleneck_analyst",
+      "kind": "tool",
+      "title": "Bottleneck analyst",
+      "does": "Separates upstream routing hubs (causes) from downstream queues (symptoms)."
+    },
+    {
+      "id": "fix_proposer",
+      "kind": "llm",
+      "title": "Fix proposer",
+      "does": "Proposes one fix to test; on retry proposes a different one."
+    },
+    {
+      "id": "fix_simulator",
+      "kind": "tool",
+      "title": "Fix simulator",
+      "does": "Replays late chains with the fix; loops back if it does not clear the clock (max 3)."
+    },
+    {
+      "id": "equity_auditor",
+      "kind": "tool",
+      "title": "Equity auditor",
+      "does": "Joins audit_* shares and travel distance after the recommendation exists."
+    },
+    {
+      "id": "approval_gate",
+      "kind": "human",
+      "title": "Your approval",
+      "does": "Pauses the run until the quality lead approves or declines."
+    },
+    {
+      "id": "handoff_to_track1",
+      "kind": "tool",
+      "title": "Handoff to Track 1",
+      "does": "Builds the network patch and bounce-risk edges and sends them to the cohort optimizer."
+    },
+    {
+      "id": "replay_builder",
+      "kind": "tool",
+      "title": "Replay builder",
+      "does": "Finds a late and an on-time child from the same clinic and coordinator."
+    },
+    {
+      "id": "working_well_finder",
+      "kind": "tool",
+      "title": "Working-well finder",
+      "does": "Finds routes and capacity that work and should be protected."
+    },
+    {
+      "id": "pathway_builder",
+      "kind": "tool",
+      "title": "Pathway builder",
+      "does": "Traces the breached path and the <=45-day route hop by hop; runs the zero-vehicle travel guardrail."
+    },
+    {
+      "id": "caregiver_note_writer",
+      "kind": "llm",
+      "title": "Caregiver note writer",
+      "does": "Writes the family's next steps with target dates in English and Spanish; dates are checked, template fallback."
+    },
+    {
+      "id": "brief_prep",
+      "kind": "tool",
+      "title": "Brief prep",
+      "does": "Collects results for the brief."
+    },
+    {
+      "id": "brief_writer",
+      "kind": "llm",
+      "title": "Brief writer",
+      "does": "Writes the plain-language brief."
+    },
+    {
+      "id": "brief_assembler",
+      "kind": "tool",
+      "title": "Brief assembler",
+      "does": "Builds the 45-Day Pathway & Bottleneck Brief: traced paths, fix, equity, caregiver note."
+    }
+  ],
+  "edges": [
+    {
+      "from": "audit_planner",
+      "to": "chain_tracer",
+      "route": null
+    },
+    {
+      "from": "audit_planner",
+      "to": "flat_baseline",
+      "route": null
+    },
+    {
+      "from": "audit_planner",
+      "to": "context_agent",
+      "route": null
+    },
+    {
+      "from": "chain_tracer",
+      "to": "gather",
+      "route": null
+    },
+    {
+      "from": "flat_baseline",
+      "to": "gather",
+      "route": null
+    },
+    {
+      "from": "context_agent",
+      "to": "gather",
+      "route": null
+    },
+    {
+      "from": "gather",
+      "to": "bottleneck_analyst",
+      "route": null
+    },
+    {
+      "from": "bottleneck_analyst",
+      "to": "fix_proposer",
+      "route": "FIX"
+    },
+    {
+      "from": "bottleneck_analyst",
+      "to": "replay_builder",
+      "route": "REPLAY"
+    },
+    {
+      "from": "bottleneck_analyst",
+      "to": "working_well_finder",
+      "route": "WORKING"
+    },
+    {
+      "from": "fix_proposer",
+      "to": "fix_simulator",
+      "route": null
+    },
+    {
+      "from": "fix_simulator",
+      "to": "fix_proposer",
+      "route": "RETRY"
+    },
+    {
+      "from": "fix_simulator",
+      "to": "equity_auditor",
+      "route": "DONE"
+    },
+    {
+      "from": "equity_auditor",
+      "to": "approval_gate",
+      "route": null
+    },
+    {
+      "from": "approval_gate",
+      "to": "handoff_to_track1",
+      "route": null
+    },
+    {
+      "from": "handoff_to_track1",
+      "to": "pathway_builder",
+      "route": null
+    },
+    {
+      "from": "replay_builder",
+      "to": "pathway_builder",
+      "route": null
+    },
+    {
+      "from": "working_well_finder",
+      "to": "pathway_builder",
+      "route": null
+    },
+    {
+      "from": "pathway_builder",
+      "to": "caregiver_note_writer",
+      "route": null
+    },
+    {
+      "from": "caregiver_note_writer",
+      "to": "brief_prep",
+      "route": null
+    },
+    {
+      "from": "brief_prep",
+      "to": "brief_writer",
+      "route": null
+    },
+    {
+      "from": "brief_writer",
+      "to": "brief_assembler",
+      "route": null
+    }
+  ],
+  "max_fix_attempts": 3
+}

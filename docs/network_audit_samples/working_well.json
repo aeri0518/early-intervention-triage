@@ -1,0 +1,70 @@
+{
+  "summary": "18 of 18 e-referral chains finished within 45 days; fast hubs have about 120 open slots a month.",
+  "e_referral_on_time": 18,
+  "e_referral_chains": 18,
+  "e_referral_days": {
+    "min": 17.0,
+    "max": 42.0
+  },
+  "fast_track": {
+    "chains": 9,
+    "vendors": [
+      "SYN-PROV-NY-026"
+    ],
+    "days": {
+      "min": 17.0,
+      "max": 22.0
+    }
+  },
+  "fast_hubs": [
+    {
+      "node_id": "SYN-PROV-NY-018",
+      "label": "Eval hub 018",
+      "own_wait_days": 11,
+      "open_slots_per_month": 27
+    },
+    {
+      "node_id": "SYN-PROV-NY-017",
+      "label": "Eval hub 017",
+      "own_wait_days": 9,
+      "open_slots_per_month": 30
+    },
+    {
+      "node_id": "SYN-PROV-NY-020",
+      "label": "Eval hub 020",
+      "own_wait_days": 9,
+      "open_slots_per_month": 30
+    },
+    {
+      "node_id": "SYN-PROV-NY-019",
+      "label": "Eval hub 019",
+      "own_wait_days": 7,
+      "open_slots_per_month": 33
+    }
+  ],
+  "open_slots_per_month": 120,
+  "late_children_to_reroute": 26,
+  "retention_on_time": 81.0,
+  "retention_late": 38.0,
+  "route_to_copy": {
+    "nodes": [
+      "SYN-PROV-NY-004",
+      "SYN-PROV-NY-012",
+      "SYN-PROV-NY-020",
+      "SYN-PROV-NY-027"
+    ],
+    "labels": [
+      "Clinic 004",
+      "Coordinator 012",
+      "Eval hub 020",
+      "Vendor 027"
+    ],
+    "chain_ids": [
+      "CHAIN-NY-012"
+    ],
+    "days": [
+      37
+    ],
+    "coordinator_late_by_fax": 7
+  }
+}

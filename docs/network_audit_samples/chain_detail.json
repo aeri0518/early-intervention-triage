@@ -1,0 +1,59 @@
+{
+  "chain_id": "CHAIN-NY-040",
+  "total_days": 77.0,
+  "late": true,
+  "age_months": 25,
+  "concern": "Feeding & Sensory",
+  "agency_id": "SYN-PARTC-NY-01",
+  "clock_days": 45,
+  "hops": [
+    {
+      "hop": 1,
+      "from_id": "SYN-PROV-NY-008",
+      "from_label": "Clinic 008",
+      "to_id": "SYN-PROV-NY-012",
+      "to_label": "Coordinator 012",
+      "channel": "phone_voicemail",
+      "reason": "Initial Developmental Screen Referral",
+      "is_bounce": false,
+      "days": 12.0,
+      "cumulative_days": 12.0
+    },
+    {
+      "hop": 2,
+      "from_id": "SYN-PROV-NY-012",
+      "from_label": "Coordinator 012",
+      "to_id": "SYN-PROV-NY-016",
+      "to_label": "Eval hub 016",
+      "channel": "paper_fax",
+      "reason": "Multidisciplinary Evaluation Assignment",
+      "is_bounce": false,
+      "days": 23.0,
+      "cumulative_days": 35.0
+    },
+    {
+      "hop": 3,
+      "from_id": "SYN-PROV-NY-016",
+      "from_label": "Eval hub 016",
+      "to_id": "SYN-PROV-NY-025",
+      "to_label": "Vendor 025",
+      "channel": "paper_fax",
+      "reason": "Initial Therapy Assignment",
+      "is_bounce": false,
+      "days": 22.0,
+      "cumulative_days": 57.0
+    },
+    {
+      "hop": 4,
+      "from_id": "SYN-PROV-NY-025",
+      "from_label": "Vendor 025",
+      "to_id": "SYN-PROV-NY-030",
+      "to_label": "Vendor 030",
+      "channel": "ehr_electronic_portal",
+      "reason": "Re-Referral Bounce: Therapy Cap / Medicaid Credential Hold",
+      "is_bounce": true,
+      "days": 20.0,
+      "cumulative_days": 77.0
+    }
+  ]
+}

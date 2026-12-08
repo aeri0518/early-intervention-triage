@@ -1,0 +1,2294 @@
+{
+  "run_id": "run_5bce9fbfb8",
+  "status": "awaiting_approval",
+  "question": "Why is our on-time share falling, and what should we fix first?",
+  "insight_id": "trend",
+  "created_at": "2026-12-08T19:41:45.467+00:00",
+  "node_status": {
+    "audit_planner": "done",
+    "chain_tracer": "done",
+    "flat_baseline": "done",
+    "context_agent": "done",
+    "gather": "done",
+    "bottleneck_analyst": "done",
+    "fix_proposer": "done",
+    "fix_simulator": "done",
+    "equity_auditor": "done",
+    "approval_gate": "waiting",
+    "handoff_to_track1": "idle",
+    "replay_builder": "idle",
+    "working_well_finder": "idle",
+    "pathway_builder": "idle",
+    "caregiver_note_writer": "idle",
+    "brief_prep": "idle",
+    "brief_writer": "idle",
+    "brief_assembler": "idle"
+  },
+  "pending_approval": {
+    "interrupt_id": "d21237c6-6b4d-45e4-ad1d-3f9c09860506",
+    "message": "Approve: switch to e-referral at Coordinator 012 (7 of 7 late children cleared, 194 child-days) and send the network patch to Track 1?",
+    "payload": {
+      "recommended_fix": {
+        "attempt": 2,
+        "fix_type": "e_referral",
+        "fix_label": "Switch to e-referral",
+        "node_id": "SYN-PROV-NY-012",
+        "node_label": "Coordinator 012",
+        "cleared": 7,
+        "affected_late_chains": 7,
+        "child_days_removed": 194.0,
+        "verdict": "fund_first",
+        "confounded": false
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "fix_type": "eval_slots",
+          "fix_label": "Add evaluator slots",
+          "node_id": "SYN-PROV-NY-016",
+          "node_label": "Eval hub 016",
+          "cleared": 0,
+          "affected_late_chains": 7,
+          "child_days_removed": 158.0,
+          "verdict": "does_not_fix_clock",
+          "confounded": false
+        },
+        {
+          "attempt": 2,
+          "fix_type": "e_referral",
+          "fix_label": "Switch to e-referral",
+          "node_id": "SYN-PROV-NY-012",
+          "node_label": "Coordinator 012",
+          "cleared": 7,
+          "affected_late_chains": 7,
+          "child_days_removed": 194.0,
+          "verdict": "fund_first",
+          "confounded": false
+        }
+      ],
+      "ladder": [
+        {
+          "step": 0,
+          "label": "Today",
+          "on_time_share": 41.0,
+          "on_time": 18,
+          "cumulative_child_days_removed": 0.0
+        },
+        {
+          "step": 1,
+          "label": "+ Coordinator 012 to e-referral",
+          "node_id": "SYN-PROV-NY-012",
+          "fix_type": "e_referral",
+          "cleared": 7,
+          "child_days_removed": 194.0,
+          "on_time": 25,
+          "on_time_share": 57.0,
+          "cumulative_child_days_removed": 194.0
+        },
+        {
+          "step": 2,
+          "label": "+ Coordinator 011 to e-referral",
+          "node_id": "SYN-PROV-NY-011",
+          "fix_type": "e_referral",
+          "cleared": 7,
+          "child_days_removed": 189.0,
+          "on_time": 32,
+          "on_time_share": 73.0,
+          "cumulative_child_days_removed": 383.0
+        },
+        {
+          "step": 3,
+          "label": "+ Coordinator 010 to e-referral",
+          "node_id": "SYN-PROV-NY-010",
+          "fix_type": "e_referral",
+          "cleared": 6,
+          "child_days_removed": 160.0,
+          "on_time": 38,
+          "on_time_share": 86.0,
+          "cumulative_child_days_removed": 543.0
+        },
+        {
+          "step": 4,
+          "label": "+ Coordinator 009 to e-referral",
+          "node_id": "SYN-PROV-NY-009",
+          "fix_type": "e_referral",
+          "cleared": 6,
+          "child_days_removed": 147.0,
+          "on_time": 44,
+          "on_time_share": 100.0,
+          "cumulative_child_days_removed": 690.0
+        }
+      ],
+      "equity": {
+        "fix_type": "e_referral",
+        "node_id": "SYN-PROV-NY-012",
+        "new_eval_hub": "SYN-PROV-NY-020",
+        "children": 7,
+        "avg_km_to_eval": 165.0,
+        "over_60_km": 5,
+        "over_60_km_low_car_tract": 2,
+        "far_trip_km": 60.0,
+        "distance_method": "haversine on tract and provider coordinates (local)",
+        "recommendation": "Offer tele-assessment or a mobile evaluation visit, plus transport support, for children with long trips."
+      },
+      "options": {
+        "approved": "bool",
+        "rungs": "int, how many ladder rungs to approve (default 1)",
+        "note": "str, optional"
+      }
+    }
+  },
+  "result": null,
+  "error": null,
+  "event_count": 25,
+  "events": [
+    {
+      "seq": 1,
+      "type": "run_started",
+      "run_id": "run_5bce9fbfb8",
+      "ts": "2026-12-08T19:41:45.467+00:00",
+      "question": "Why is our on-time share falling, and what should we fix first?",
+      "insight_id": "trend",
+      "llm_mode": "offline",
+      "backend": "local"
+    },
+    {
+      "seq": 2,
+      "type": "node_started",
+      "run_id": "run_5bce9fbfb8",
+      "ts": "2026-12-08T19:41:45.468+00:00",
+      "node": "audit_planner"
+    },
+    {
+      "seq": 3,
+      "type": "node_completed",
+      "run_id": "run_5bce9fbfb8",
+      "ts": "2026-12-08T19:41:45.485+00:00",
+      "node": "audit_planner",
+      "iteration": 1,
+      "route": null,
+      "summary": "Find what is driving late cases and test fixes.",
+      "data": {
+        "summary": "Find what is driving late cases and test fixes.",
+        "intent": "why",
+        "question": "Why is our on-time share falling, and what should we fix first?",
+        "agency_id": null,
+        "proposal": null
+      }
+    },
+    {
+      "seq": 4,
+      "type": "node_started",
+      "run_id": "run_5bce9fbfb8",
+      "ts": "2026-12-08T19:41:45.485+00:00",
+      "node": "chain_tracer"
+    },
+    {
+      "seq": 5,
+      "type": "node_started",
+      "run_id": "run_5bce9fbfb8",
+      "ts": "2026-12-08T19:41:45.485+00:00",
+      "node": "flat_baseline"
+    },
+    {
+      "seq": 6,
+      "type": "node_started",
+      "run_id": "run_5bce9fbfb8",
+      "ts": "2026-12-08T19:41:45.485+00:00",
+      "node": "context_agent"
+    },
+    {
+      "seq": 7,
+      "type": "node_completed",
+      "run_id": "run_5bce9fbfb8",
+      "ts": "2026-12-08T19:41:45.752+00:00",
+      "node": "chain_tracer",
+      "iteration": 1,
+      "route": null,
+      "summary": "26 of 44 chains passed day 45; late chains ran 67 to 77 days.",
+      "data": {
+        "summary": "26 of 44 chains passed day 45; late chains ran 67 to 77 days.",
+        "total_chains": 44,
+        "late_chains": 26,
+        "on_time_share": 41.0,
+        "median_late_days": 71.0,
+        "by_hop_count": [
+          {
+            "n_hops": 2,
+            "chains": 9,
+            "late": 0,
+            "min_days": 17.0,
+            "max_days": 22.0,
+            "median_days": 19.0
+          },
+          {
+            "n_hops": 3,
+            "chains": 9,
+            "late": 0,
+            "min_days": 37.0,
+            "max_days": 42.0,
+            "median_days": 38.0
+          },
+          {
+            "n_hops": 4,
+            "chains": 26,
+            "late": 26,
+            "min_days": 67.0,
+            "max_days": 77.0,
+            "median_days": 71.0
+          }
+        ],
+        "chains": [
+          {
+            "chain_id": "CHAIN-NY-035",
+            "n_hops": 4,
+            "total_days": 77.0,
+            "fax_hops": 2,
+            "bounce_hops": 1,
+            "age_months": 20,
+            "concern": "Social-Communication / Autism Screen",
+            "tract": "36089491500",
+            "coordinator_id": "SYN-PROV-NY-011",
+            "route_labels": [
+              "Clinic 003",
+              "Coordinator 011",
+              "Eval hub 015",
+              "Vendor 025",
+              "Vendor 030"
+            ]
+          },
+          {
+            "chain_id": "CHAIN-NY-040",
+            "n_hops": 4,
+            "total_days": 77.0,
+            "fax_hops": 2,
+            "bounce_hops": 1,
+            "age_months": 25,
+            "concern": "Feeding & Sensory",
+            "tract": "36089491000",
+            "coordinator_id": "SYN-PROV-NY-012",
+            "route_labels": [
+              "Clinic 008",
+              "Coordinator 012",
+              "Eval hub 016",
+              "Vendor 025",
+              "Vendor 030"
+            ]
+          },
+          {
+            "chain_id": "CHAIN-NY-028",
+            "n_hops": 4,
+            "total_days": 76.0,
+            "fax_hops": 3,
+            "bounce_hops": 1,
+            "age_months": 13,
+            "concern": "Feeding & Sensory",
+            "tract": "36089492700",
+            "coordinator_id": "SYN-PROV-NY-012",
+            "route_labels": [
+              "Clinic 004",
+              "Coordinator 012",
+              "Eval hub 016",
+              "Eval hub 020",
+              "Vendor 028"
+            ]
+          },
+          {
+            "chain_id": "CHAIN-NY-029",
+            "n_hops": 4,
+            "total_days": 76.0,
+            "fax_hops": 3,
+            "bounce_hops": 1,
+            "age_months": 14,
+            "concern": "Expressive Speech/Language",
+            "tract": "36089490300",
+            "coordinator_id": "SYN-PROV-NY-009",
+            "route_labels": [
+              "Clinic 005",
+              "Coordinator 009",
+              "Eval hub 013",
+              "Eval hub 017",
+              "Vendor 029"
+            ]
+          },
+          {
+            "chain_id": "CHAIN-NY-019",
+            "n_hops": 4,
+            "total_days": 75.0,
+            "fax_hops": 3,
+            "bounce_hops": 1,
+            "age_months": 28,
+            "concern": "Social-Communication / Autism Screen",
+            "tract": "36025970800",
+            "coordinator_id": "SYN-PROV-NY-011",
+            "route_labels": [
+              "Clinic 003",
+              "Coordinator 011",
+              "Eval hub 015",
+              "Eval hub 019",
+              "Vendor 029"
+            ]
+          },
+          {
+            "chain_id": "CHAIN-NY-034",
+            "n_hops": 4,
+            "total_days": 74.0,
+            "fax_hops": 3,
+            "bounce_hops": 1,
+            "age_months": 19,
+            "concern": "Motor Milestone Delay",
+            "tract": "36089492000",
+            "coordinator_id": "SYN-PROV-NY-010",
+            "route_labels": [
+              "Clinic 002",
+              "Coordinator 010",
+              "Eval hub 014",
+              "Eval hub 018",
+              "Vendor 029"
+            ]
+          },
+          {
+            "chain_id": "CHAIN-NY-014",
+            "n_hops": 4,
+            "total_days": 74.0,
+            "fax_hops": 3,
+            "bounce_hops": 1,
+            "age_months": 23,
+            "concern": "Motor Milestone Delay",
+            "tract": "36005004200",
+            "coordinator_id": "SYN-PROV-NY-010",
+            "route_labels": [
+              "Clinic 006",
+              "Coordinator 010",
+              "Eval hub 014",
+              "Eval hub 018",
+              "Vendor 029"
+            ]
+          },
+          {
+            "chain_id": "CHAIN-NY-010",
+            "n_hops": 4,
+            "total_days": 74.0,
+            "fax_hops": 2,
+            "bounce_hops": 1,
+            "age_months": 19,
+            "concern": "Motor Milestone Delay",
+            "tract": "36005006900",
+            "coordinator_id": "SYN-PROV-NY-010",
+            "route_labels": [
+              "Clinic 002",
+              "Coordinator 010",
+              "Eval hub 014",
+              "Vendor 025",
+              "Vendor 030"
+            ]
+          },
+          {
+            "chain_id": "CHAIN-NY-015",
+            "n_hops": 4,
+            "total_days": 72.0,
+            "fax_hops": 2,
+            "bounce_hops": 1,
+            "age_months": 24,
+            "concern": "Social-Communication / Autism Screen",
+            "tract": "36005041900",
+            "coordinator_id": "SYN-PROV-NY-011",
+            "route_labels": [
+              "Clinic 007",
+              "Coordinator 011",
+              "Eval hub 015",
+              "Vendor 025",
+              "Vendor 030"
+            ]
+          },
+          {
+            "chain_id": "CHAIN-NY-004",
+            "n_hops": 4,
+            "total_days": 72.0,
+            "fax_hops": 3,
+            "bounce_hops": 1,
+            "age_months": 13,
+            "concern": "Feeding & Sensory",
+            "tract": "36005017500",
+            "coordinator_id": "SYN-PROV-NY-012",
+            "route_labels": [
+              "Clinic 004",
+              "Coordinator 012",
+              "Eval hub 016",
+              "Eval hub 020",
+              "Vendor 029"
+            ]
+          },
+          {
+            "chain_id": "CHAIN-NY-024",
+            "n_hops": 4,
+            "total_days": 72.0,
+            "fax_hops": 3,
+            "bounce_hops": 1,
+            "age_months": 9,
+            "concern": "Feeding & Sensory",
+            "tract": "36025970700",
+            "coordinator_id": "SYN-PROV-NY-012",
+            "route_labels": [
+              "Clinic 008",
+              "Coordinator 012",
+              "Eval hub 016",
+              "Eval hub 020",
+              "Vendor 029"
+            ]
+          },
+          {
+            "chain_id": "CHAIN-NY-039",
+            "n_hops": 4,
+            "total_days": 71.0,
+            "fax_hops": 3,
+            "bounce_hops": 1,
+            "age_months": 24,
+            "concern": "Social-Communication / Autism Screen",
+            "tract": "36089490200",
+            "coordinator_id": "SYN-PROV-NY-011",
+            "route_labels": [
+              "Clinic 007",
+              "Coordinator 011",
+              "Eval hub 015",
+              "Eval hub 019",
+              "Vendor 029"
+            ]
+          },
+          {
+            "chain_id": "CHAIN-NY-044",
+            "n_hops": 4,
+            "total_days": 71.0,
+            "fax_hops": 3,
+            "bounce_hops": 1,
+            "age_months": 29,
+            "concern": "Feeding & Sensory",
+            "tract": "36089491700",
+            "coordinator_id": "SYN-PROV-NY-012",
+            "route_labels": [
+              "Clinic 004",
+              "Coordinator 012",
+              "Eval hub 016",
+              "Eval hub 020",
+              "Vendor 029"
+            ]
+          },
+          {
+            "chain_id": "CHAIN-NY-020",
+            "n_hops": 4,
+            "total_days": 71.0,
+            "fax_hops": 2,
+            "bounce_hops": 1,
+            "age_months": 29,
+            "concern": "Feeding & Sensory",
+            "tract": "36025971200",
+            "coordinator_id": "SYN-PROV-NY-012",
+            "route_labels": [
+              "Clinic 004",
+              "Coordinator 012",
+              "Eval hub 016",
+              "Vendor 025",
+              "Vendor 030"
+            ]
+          },
+          {
+            "chain_id": "CHAIN-NY-013",
+            "n_hops": 4,
+            "total_days": 71.0,
+            "fax_hops": 3,
+            "bounce_hops": 1,
+            "age_months": 22,
+            "concern": "Expressive Speech/Language",
+            "tract": "36005019500",
+            "coordinator_id": "SYN-PROV-NY-009",
+            "route_labels": [
+              "Clinic 005",
+              "Coordinator 009",
+              "Eval hub 013",
+              "Eval hub 017",
+              "Vendor 028"
+            ]
+          },
+          {
+            "chain_id": "CHAIN-NY-008",
+            "n_hops": 4,
+            "total_days": 70.0,
+            "fax_hops": 3,
+            "bounce_hops": 1,
+            "age_months": 17,
+            "concern": "Feeding & Sensory",
+            "tract": "36005040702",
+            "coordinator_id": "SYN-PROV-NY-012",
+            "route_labels": [
+              "Clinic 008",
+              "Coordinator 012",
+              "Eval hub 016",
+              "Eval hub 020",
+              "Vendor 028"
+            ]
+          },
+          {
+            "chain_id": "CHAIN-NY-023",
+            "n_hops": 4,
+            "total_days": 70.0,
+            "fax_hops": 3,
+            "bounce_hops": 1,
+            "age_months": 32,
+            "concern": "Social-Communication / Autism Screen",
+            "tract": "36025970200",
+            "coordinator_id": "SYN-PROV-NY-011",
+            "route_labels": [
+              "Clinic 007",
+              "Coordinator 011",
+              "Eval hub 015",
+              "Eval hub 019",
+              "Vendor 028"
+            ]
+          },
+          {
+            "chain_id": "CHAIN-NY-030",
+            "n_hops": 4,
+            "total_days": 70.0,
+            "fax_hops": 2,
+            "bounce_hops": 1,
+            "age_months": 15,
+            "concern": "Motor Milestone Delay",
+            "tract": "36089490900",
+            "coordinator_id": "SYN-PROV-NY-010",
+            "route_labels": [
+              "Clinic 006",
+              "Coordinator 010",
+              "Eval hub 014",
+              "Vendor 025",
+              "Vendor 030"
+            ]
+          },
+          {
+            "chain_id": "CHAIN-NY-043",
+            "n_hops": 4,
+            "total_days": 70.0,
+            "fax_hops": 3,
+            "bounce_hops": 1,
+            "age_months": 28,
+            "concern": "Social-Communication / Autism Screen",
+            "tract": "36089492600",
+            "coordinator_id": "SYN-PROV-NY-011",
+            "route_labels": [
+              "Clinic 003",
+              "Coordinator 011",
+              "Eval hub 015",
+              "Eval hub 019",
+              "Vendor 028"
+            ]
+          },
+          {
+            "chain_id": "CHAIN-NY-038",
+            "n_hops": 4,
+            "total_days": 70.0,
+            "fax_hops": 3,
+            "bounce_hops": 1,
+            "age_months": 23,
+            "concern": "Motor Milestone Delay",
+            "tract": "36089490600",
+            "coordinator_id": "SYN-PROV-NY-010",
+            "route_labels": [
+              "Clinic 006",
+              "Coordinator 010",
+              "Eval hub 014",
+              "Eval hub 018",
+              "Vendor 028"
+            ]
+          },
+          {
+            "chain_id": "CHAIN-NY-003",
+            "n_hops": 4,
+            "total_days": 69.0,
+            "fax_hops": 3,
+            "bounce_hops": 1,
+            "age_months": 12,
+            "concern": "Social-Communication / Autism Screen",
+            "tract": "36005021001",
+            "coordinator_id": "SYN-PROV-NY-011",
+            "route_labels": [
+              "Clinic 003",
+              "Coordinator 011",
+              "Eval hub 015",
+              "Eval hub 019",
+              "Vendor 028"
+            ]
+          },
+          {
+            "chain_id": "CHAIN-NY-009",
+            "n_hops": 4,
+            "total_days": 68.0,
+            "fax_hops": 3,
+            "bounce_hops": 1,
+            "age_months": 18,
+            "concern": "Expressive Speech/Language",
+            "tract": "36005018900",
+            "coordinator_id": "SYN-PROV-NY-009",
+            "route_labels": [
+              "Clinic 001",
+              "Coordinator 009",
+              "Eval hub 013",
+              "Eval hub 017",
+              "Vendor 029"
+            ]
+          },
+          {
+            "chain_id": "CHAIN-NY-033",
+            "n_hops": 4,
+            "total_days": 68.0,
+            "fax_hops": 3,
+            "bounce_hops": 1,
+            "age_months": 18,
+            "concern": "Expressive Speech/Language",
+            "tract": "36089490800",
+            "coordinator_id": "SYN-PROV-NY-009",
+            "route_labels": [
+              "Clinic 001",
+              "Coordinator 009",
+              "Eval hub 013",
+              "Eval hub 017",
+              "Vendor 028"
+            ]
+          },
+          {
+            "chain_id": "CHAIN-NY-018",
+            "n_hops": 4,
+            "total_days": 68.0,
+            "fax_hops": 3,
+            "bounce_hops": 1,
+            "age_months": 27,
+            "concern": "Motor Milestone Delay",
+            "tract": "36005038100",
+            "coordinator_id": "SYN-PROV-NY-010",
+            "route_labels": [
+              "Clinic 002",
+              "Coordinator 010",
+              "Eval hub 014",
+              "Eval hub 018",
+              "Vendor 028"
+            ]
+          },
+          {
+            "chain_id": "CHAIN-NY-005",
+            "n_hops": 4,
+            "total_days": 67.0,
+            "fax_hops": 2,
+            "bounce_hops": 1,
+            "age_months": 14,
+            "concern": "Expressive Speech/Language",
+            "tract": "36005041300",
+            "coordinator_id": "SYN-PROV-NY-009",
+            "route_labels": [
+              "Clinic 005",
+              "Coordinator 009",
+              "Eval hub 013",
+              "Vendor 025",
+              "Vendor 030"
+            ]
+          },
+          {
+            "chain_id": "CHAIN-NY-025",
+            "n_hops": 4,
+            "total_days": 67.0,
+            "fax_hops": 2,
+            "bounce_hops": 1,
+            "age_months": 10,
+            "concern": "Expressive Speech/Language",
+            "tract": "36025970300",
+            "coordinator_id": "SYN-PROV-NY-009",
+            "route_labels": [
+              "Clinic 001",
+              "Coordinator 009",
+              "Eval hub 013",
+              "Vendor 025",
+              "Vendor 030"
+            ]
+          }
+        ],
+        "agency_id": null
+      }
+    },
+    {
+      "seq": 8,
+      "type": "node_started",
+      "run_id": "run_5bce9fbfb8",
+      "ts": "2026-12-08T19:41:45.752+00:00",
+      "node": "gather"
+    },
+    {
+      "seq": 9,
+      "type": "node_completed",
+      "run_id": "run_5bce9fbfb8",
+      "ts": "2026-12-08T19:41:45.752+00:00",
+      "node": "flat_baseline",
+      "iteration": 1,
+      "route": null,
+      "summary": "A flat waitlist sort ranks Eval hub 016 (81), Vendor 025 (80), Vendor 024 (72) first.",
+      "data": {
+        "summary": "A flat waitlist sort ranks Eval hub 016 (81), Vendor 025 (80), Vendor 024 (72) first.",
+        "top_by_waitlist": [
+          {
+            "node_id": "SYN-PROV-NY-016",
+            "label": "Eval hub 016",
+            "role": "Multidisciplinary_Eval_Hub",
+            "waitlist": 81,
+            "own_wait_days": 39
+          },
+          {
+            "node_id": "SYN-PROV-NY-025",
+            "label": "Vendor 025",
+            "role": "EI_Therapy_Vendor",
+            "waitlist": 80,
+            "own_wait_days": 38
+          },
+          {
+            "node_id": "SYN-PROV-NY-024",
+            "label": "Vendor 024",
+            "role": "EI_Therapy_Vendor",
+            "waitlist": 72,
+            "own_wait_days": 34
+          },
+          {
+            "node_id": "SYN-PROV-NY-015",
+            "label": "Eval hub 015",
+            "role": "Multidisciplinary_Eval_Hub",
+            "waitlist": 72,
+            "own_wait_days": 34
+          },
+          {
+            "node_id": "SYN-PROV-NY-023",
+            "label": "Vendor 023",
+            "role": "EI_Therapy_Vendor",
+            "waitlist": 64,
+            "own_wait_days": 30
+          }
+        ]
+      }
+    },
+    {
+      "seq": 10,
+      "type": "node_completed",
+      "run_id": "run_5bce9fbfb8",
+      "ts": "2026-12-08T19:41:45.752+00:00",
+      "node": "context_agent",
+      "iteration": 1,
+      "route": null,
+      "summary": "Agencies at 58.3%, 55.2%, 56.2% on time. limited_english_rate is 0.0 in 89 of 89 tracts and is not used; NSCH has 6 statewide strata, aggregated before use.",
+      "data": {
+        "summary": "Agencies at 58.3%, 55.2%, 56.2% on time. limited_english_rate is 0.0 in 89 of 89 tracts and is not used; NSCH has 6 statewide strata, aggregated before use.",
+        "agencies": [
+          {
+            "agency_id": "SYN-PARTC-NY-01",
+            "name": "Synthetic Western NY Part C Coordination Center [Synthetic]",
+            "served": "Niagara & Chautauqua Counties",
+            "timely_ifsp_share": 58.3
+          },
+          {
+            "agency_id": "SYN-PARTC-NY-02",
+            "name": "Synthetic North Country & Southern Tier EI Hub [Synthetic]",
+            "served": "St. Lawrence, Franklin & Delaware Counties",
+            "timely_ifsp_share": 55.2
+          },
+          {
+            "agency_id": "SYN-PARTC-NY-03",
+            "name": "Synthetic Metro North Part C Intake Bureau [Synthetic]",
+            "served": "Bronx County Urban Comparator",
+            "timely_ifsp_share": 56.2
+          }
+        ],
+        "guardrails": [
+          {
+            "id": "lep_all_zero",
+            "status": "excluded",
+            "detail": "limited_english_rate = 0.0 in 89 of 89 tracts."
+          },
+          {
+            "id": "nsch_grain",
+            "status": "aggregated",
+            "detail": "6 statewide strata; never joined to tracts on state alone."
+          },
+          {
+            "id": "chain_correlation",
+            "status": "enforced",
+            "detail": "case_chain_id is matched on every hop of every traversal."
+          },
+          {
+            "id": "audit_columns",
+            "status": "post_output_only",
+            "detail": "audit_* shares are joined only in the equity audit."
+          },
+          {
+            "id": "provenance",
+            "status": "stated",
+            "detail": "Provider, agency and referral rows are 100% synthetic (SYN-PROV-*, SYN-PARTC-*). Census tract data is real ACS; NSCH screening rates are modeled at state level only."
+          }
+        ],
+        "nsch_screening_rate_by_language": {
+          "English Primary Household Language": 29.6,
+          "Non-English Primary Household Language": 18.9
+        }
+      }
+    },
+    {
+      "seq": 11,
+      "type": "node_completed",
+      "run_id": "run_5bce9fbfb8",
+      "ts": "2026-12-08T19:41:45.755+00:00",
+      "node": "gather",
+      "iteration": 1,
+      "route": null,
+      "summary": "All three parallel agents finished.",
+      "data": {
+        "chain_tracer": {
+          "summary": "26 of 44 chains passed day 45; late chains ran 67 to 77 days.",
+          "total_chains": 44,
+          "late_chains": 26,
+          "on_time_share": 41.0,
+          "median_late_days": 71.0,
+          "by_hop_count": [
+            {
+              "n_hops": 2,
+              "chains": 9,
+              "late": 0,
+              "min_days": 17.0,
+              "max_days": 22.0,
+              "median_days": 19.0
+            },
+            {
+              "n_hops": 3,
+              "chains": 9,
+              "late": 0,
+              "min_days": 37.0,
+              "max_days": 42.0,
+              "median_days": 38.0
+            },
+            {
+              "n_hops": 4,
+              "chains": 26,
+              "late": 26,
+              "min_days": 67.0,
+              "max_days": 77.0,
+              "median_days": 71.0
+            }
+          ],
+          "chains": [
+            {
+              "chain_id": "CHAIN-NY-035",
+              "n_hops": 4,
+              "total_days": 77.0,
+              "fax_hops": 2,
+              "bounce_hops": 1,
+              "age_months": 20,
+              "concern": "Social-Communication / Autism Screen",
+              "tract": "36089491500",
+              "coordinator_id": "SYN-PROV-NY-011",
+              "route_labels": [
+                "Clinic 003",
+                "Coordinator 011",
+                "Eval hub 015",
+                "Vendor 025",
+                "Vendor 030"
+              ]
+            },
+            {
+              "chain_id": "CHAIN-NY-040",
+              "n_hops": 4,
+              "total_days": 77.0,
+              "fax_hops": 2,
+              "bounce_hops": 1,
+              "age_months": 25,
+              "concern": "Feeding & Sensory",
+              "tract": "36089491000",
+              "coordinator_id": "SYN-PROV-NY-012",
+              "route_labels": [
+                "Clinic 008",
+                "Coordinator 012",
+                "Eval hub 016",
+                "Vendor 025",
+                "Vendor 030"
+              ]
+            },
+            {
+              "chain_id": "CHAIN-NY-028",
+              "n_hops": 4,
+              "total_days": 76.0,
+              "fax_hops": 3,
+              "bounce_hops": 1,
+              "age_months": 13,
+              "concern": "Feeding & Sensory",
+              "tract": "36089492700",
+              "coordinator_id": "SYN-PROV-NY-012",
+              "route_labels": [
+                "Clinic 004",
+                "Coordinator 012",
+                "Eval hub 016",
+                "Eval hub 020",
+                "Vendor 028"
+              ]
+            },
+            {
+              "chain_id": "CHAIN-NY-029",
+              "n_hops": 4,
+              "total_days": 76.0,
+              "fax_hops": 3,
+              "bounce_hops": 1,
+              "age_months": 14,
+              "concern": "Expressive Speech/Language",
+              "tract": "36089490300",
+              "coordinator_id": "SYN-PROV-NY-009",
+              "route_labels": [
+                "Clinic 005",
+                "Coordinator 009",
+                "Eval hub 013",
+                "Eval hub 017",
+                "Vendor 029"
+              ]
+            },
+            {
+              "chain_id": "CHAIN-NY-019",
+              "n_hops": 4,
+              "total_days": 75.0,
+              "fax_hops": 3,
+              "bounce_hops": 1,
+              "age_months": 28,
+              "concern": "Social-Communication / Autism Screen",
+              "tract": "36025970800",
+              "coordinator_id": "SYN-PROV-NY-011",
+              "route_labels": [
+                "Clinic 003",
+                "Coordinator 011",
+                "Eval hub 015",
+                "Eval hub 019",
+                "Vendor 029"
+              ]
+            },
+            {
+              "chain_id": "CHAIN-NY-034",
+              "n_hops": 4,
+              "total_days": 74.0,
+              "fax_hops": 3,
+              "bounce_hops": 1,
+              "age_months": 19,
+              "concern": "Motor Milestone Delay",
+              "tract": "36089492000",
+              "coordinator_id": "SYN-PROV-NY-010",
+              "route_labels": [
+                "Clinic 002",
+                "Coordinator 010",
+                "Eval hub 014",
+                "Eval hub 018",
+                "Vendor 029"
+              ]
+            },
+            {
+              "chain_id": "CHAIN-NY-014",
+              "n_hops": 4,
+              "total_days": 74.0,
+              "fax_hops": 3,
+              "bounce_hops": 1,
+              "age_months": 23,
+              "concern": "Motor Milestone Delay",
+              "tract": "36005004200",
+              "coordinator_id": "SYN-PROV-NY-010",
+              "route_labels": [
+                "Clinic 006",
+                "Coordinator 010",
+                "Eval hub 014",
+                "Eval hub 018",
+                "Vendor 029"
+              ]
+            },
+            {
+              "chain_id": "CHAIN-NY-010",
+              "n_hops": 4,
+              "total_days": 74.0,
+              "fax_hops": 2,
+              "bounce_hops": 1,
+              "age_months": 19,
+              "concern": "Motor Milestone Delay",
+              "tract": "36005006900",
+              "coordinator_id": "SYN-PROV-NY-010",
+              "route_labels": [
+                "Clinic 002",
+                "Coordinator 010",
+                "Eval hub 014",
+                "Vendor 025",
+                "Vendor 030"
+              ]
+            },
+            {
+              "chain_id": "CHAIN-NY-015",
+              "n_hops": 4,
+              "total_days": 72.0,
+              "fax_hops": 2,
+              "bounce_hops": 1,
+              "age_months": 24,
+              "concern": "Social-Communication / Autism Screen",
+              "tract": "36005041900",
+              "coordinator_id": "SYN-PROV-NY-011",
+              "route_labels": [
+                "Clinic 007",
+                "Coordinator 011",
+                "Eval hub 015",
+                "Vendor 025",
+                "Vendor 030"
+              ]
+            },
+            {
+              "chain_id": "CHAIN-NY-004",
+              "n_hops": 4,
+              "total_days": 72.0,
+              "fax_hops": 3,
+              "bounce_hops": 1,
+              "age_months": 13,
+              "concern": "Feeding & Sensory",
+              "tract": "36005017500",
+              "coordinator_id": "SYN-PROV-NY-012",
+              "route_labels": [
+                "Clinic 004",
+                "Coordinator 012",
+                "Eval hub 016",
+                "Eval hub 020",
+                "Vendor 029"
+              ]
+            },
+            {
+              "chain_id": "CHAIN-NY-024",
+              "n_hops": 4,
+              "total_days": 72.0,
+              "fax_hops": 3,
+              "bounce_hops": 1,
+              "age_months": 9,
+              "concern": "Feeding & Sensory",
+              "tract": "36025970700",
+              "coordinator_id": "SYN-PROV-NY-012",
+              "route_labels": [
+                "Clinic 008",
+                "Coordinator 012",
+                "Eval hub 016",
+                "Eval hub 020",
+                "Vendor 029"
+              ]
+            },
+            {
+              "chain_id": "CHAIN-NY-039",
+              "n_hops": 4,
+              "total_days": 71.0,
+              "fax_hops": 3,
+              "bounce_hops": 1,
+              "age_months": 24,
+              "concern": "Social-Communication / Autism Screen",
+              "tract": "36089490200",
+              "coordinator_id": "SYN-PROV-NY-011",
+              "route_labels": [
+                "Clinic 007",
+                "Coordinator 011",
+                "Eval hub 015",
+                "Eval hub 019",
+                "Vendor 029"
+              ]
+            },
+            {
+              "chain_id": "CHAIN-NY-044",
+              "n_hops": 4,
+              "total_days": 71.0,
+              "fax_hops": 3,
+              "bounce_hops": 1,
+              "age_months": 29,
+              "concern": "Feeding & Sensory",
+              "tract": "36089491700",
+              "coordinator_id": "SYN-PROV-NY-012",
+              "route_labels": [
+                "Clinic 004",
+                "Coordinator 012",
+                "Eval hub 016",
+                "Eval hub 020",
+                "Vendor 029"
+              ]
+            },
+            {
+              "chain_id": "CHAIN-NY-020",
+              "n_hops": 4,
+              "total_days": 71.0,
+              "fax_hops": 2,
+              "bounce_hops": 1,
+              "age_months": 29,
+              "concern": "Feeding & Sensory",
+              "tract": "36025971200",
+              "coordinator_id": "SYN-PROV-NY-012",
+              "route_labels": [
+                "Clinic 004",
+                "Coordinator 012",
+                "Eval hub 016",
+                "Vendor 025",
+                "Vendor 030"
+              ]
+            },
+            {
+              "chain_id": "CHAIN-NY-013",
+              "n_hops": 4,
+              "total_days": 71.0,
+              "fax_hops": 3,
+              "bounce_hops": 1,
+              "age_months": 22,
+              "concern": "Expressive Speech/Language",
+              "tract": "36005019500",
+              "coordinator_id": "SYN-PROV-NY-009",
+              "route_labels": [
+                "Clinic 005",
+                "Coordinator 009",
+                "Eval hub 013",
+                "Eval hub 017",
+                "Vendor 028"
+              ]
+            },
+            {
+              "chain_id": "CHAIN-NY-008",
+              "n_hops": 4,
+              "total_days": 70.0,
+              "fax_hops": 3,
+              "bounce_hops": 1,
+              "age_months": 17,
+              "concern": "Feeding & Sensory",
+              "tract": "36005040702",
+              "coordinator_id": "SYN-PROV-NY-012",
+              "route_labels": [
+                "Clinic 008",
+                "Coordinator 012",
+                "Eval hub 016",
+                "Eval hub 020",
+                "Vendor 028"
+              ]
+            },
+            {
+              "chain_id": "CHAIN-NY-023",
+              "n_hops": 4,
+              "total_days": 70.0,
+              "fax_hops": 3,
+              "bounce_hops": 1,
+              "age_months": 32,
+              "concern": "Social-Communication / Autism Screen",
+              "tract": "36025970200",
+              "coordinator_id": "SYN-PROV-NY-011",
+              "route_labels": [
+                "Clinic 007",
+                "Coordinator 011",
+                "Eval hub 015",
+                "Eval hub 019",
+                "Vendor 028"
+              ]
+            },
+            {
+              "chain_id": "CHAIN-NY-030",
+              "n_hops": 4,
+              "total_days": 70.0,
+              "fax_hops": 2,
+              "bounce_hops": 1,
+              "age_months": 15,
+              "concern": "Motor Milestone Delay",
+              "tract": "36089490900",
+              "coordinator_id": "SYN-PROV-NY-010",
+              "route_labels": [
+                "Clinic 006",
+                "Coordinator 010",
+                "Eval hub 014",
+                "Vendor 025",
+                "Vendor 030"
+              ]
+            },
+            {
+              "chain_id": "CHAIN-NY-043",
+              "n_hops": 4,
+              "total_days": 70.0,
+              "fax_hops": 3,
+              "bounce_hops": 1,
+              "age_months": 28,
+              "concern": "Social-Communication / Autism Screen",
+              "tract": "36089492600",
+              "coordinator_id": "SYN-PROV-NY-011",
+              "route_labels": [
+                "Clinic 003",
+                "Coordinator 011",
+                "Eval hub 015",
+                "Eval hub 019",
+                "Vendor 028"
+              ]
+            },
+            {
+              "chain_id": "CHAIN-NY-038",
+              "n_hops": 4,
+              "total_days": 70.0,
+              "fax_hops": 3,
+              "bounce_hops": 1,
+              "age_months": 23,
+              "concern": "Motor Milestone Delay",
+              "tract": "36089490600",
+              "coordinator_id": "SYN-PROV-NY-010",
+              "route_labels": [
+                "Clinic 006",
+                "Coordinator 010",
+                "Eval hub 014",
+                "Eval hub 018",
+                "Vendor 028"
+              ]
+            },
+            {
+              "chain_id": "CHAIN-NY-003",
+              "n_hops": 4,
+              "total_days": 69.0,
+              "fax_hops": 3,
+              "bounce_hops": 1,
+              "age_months": 12,
+              "concern": "Social-Communication / Autism Screen",
+              "tract": "36005021001",
+              "coordinator_id": "SYN-PROV-NY-011",
+              "route_labels": [
+                "Clinic 003",
+                "Coordinator 011",
+                "Eval hub 015",
+                "Eval hub 019",
+                "Vendor 028"
+              ]
+            },
+            {
+              "chain_id": "CHAIN-NY-009",
+              "n_hops": 4,
+              "total_days": 68.0,
+              "fax_hops": 3,
+              "bounce_hops": 1,
+              "age_months": 18,
+              "concern": "Expressive Speech/Language",
+              "tract": "36005018900",
+              "coordinator_id": "SYN-PROV-NY-009",
+              "route_labels": [
+                "Clinic 001",
+                "Coordinator 009",
+                "Eval hub 013",
+                "Eval hub 017",
+                "Vendor 029"
+              ]
+            },
+            {
+              "chain_id": "CHAIN-NY-033",
+              "n_hops": 4,
+              "total_days": 68.0,
+              "fax_hops": 3,
+              "bounce_hops": 1,
+              "age_months": 18,
+              "concern": "Expressive Speech/Language",
+              "tract": "36089490800",
+              "coordinator_id": "SYN-PROV-NY-009",
+              "route_labels": [
+                "Clinic 001",
+                "Coordinator 009",
+                "Eval hub 013",
+                "Eval hub 017",
+                "Vendor 028"
+              ]
+            },
+            {
+              "chain_id": "CHAIN-NY-018",
+              "n_hops": 4,
+              "total_days": 68.0,
+              "fax_hops": 3,
+              "bounce_hops": 1,
+              "age_months": 27,
+              "concern": "Motor Milestone Delay",
+              "tract": "36005038100",
+              "coordinator_id": "SYN-PROV-NY-010",
+              "route_labels": [
+                "Clinic 002",
+                "Coordinator 010",
+                "Eval hub 014",
+                "Eval hub 018",
+                "Vendor 028"
+              ]
+            },
+            {
+              "chain_id": "CHAIN-NY-005",
+              "n_hops": 4,
+              "total_days": 67.0,
+              "fax_hops": 2,
+              "bounce_hops": 1,
+              "age_months": 14,
+              "concern": "Expressive Speech/Language",
+              "tract": "36005041300",
+              "coordinator_id": "SYN-PROV-NY-009",
+              "route_labels": [
+                "Clinic 005",
+                "Coordinator 009",
+                "Eval hub 013",
+                "Vendor 025",
+                "Vendor 030"
+              ]
+            },
+            {
+              "chain_id": "CHAIN-NY-025",
+              "n_hops": 4,
+              "total_days": 67.0,
+              "fax_hops": 2,
+              "bounce_hops": 1,
+              "age_months": 10,
+              "concern": "Expressive Speech/Language",
+              "tract": "36025970300",
+              "coordinator_id": "SYN-PROV-NY-009",
+              "route_labels": [
+                "Clinic 001",
+                "Coordinator 009",
+                "Eval hub 013",
+                "Vendor 025",
+                "Vendor 030"
+              ]
+            }
+          ],
+          "agency_id": null
+        },
+        "context_agent": {
+          "summary": "Agencies at 58.3%, 55.2%, 56.2% on time. limited_english_rate is 0.0 in 89 of 89 tracts and is not used; NSCH has 6 statewide strata, aggregated before use.",
+          "agencies": [
+            {
+              "agency_id": "SYN-PARTC-NY-01",
+              "name": "Synthetic Western NY Part C Coordination Center [Synthetic]",
+              "served": "Niagara & Chautauqua Counties",
+              "timely_ifsp_share": 58.3
+            },
+            {
+              "agency_id": "SYN-PARTC-NY-02",
+              "name": "Synthetic North Country & Southern Tier EI Hub [Synthetic]",
+              "served": "St. Lawrence, Franklin & Delaware Counties",
+              "timely_ifsp_share": 55.2
+            },
+            {
+              "agency_id": "SYN-PARTC-NY-03",
+              "name": "Synthetic Metro North Part C Intake Bureau [Synthetic]",
+              "served": "Bronx County Urban Comparator",
+              "timely_ifsp_share": 56.2
+            }
+          ],
+          "guardrails": [
+            {
+              "id": "lep_all_zero",
+              "status": "excluded",
+              "detail": "limited_english_rate = 0.0 in 89 of 89 tracts."
+            },
+            {
+              "id": "nsch_grain",
+              "status": "aggregated",
+              "detail": "6 statewide strata; never joined to tracts on state alone."
+            },
+            {
+              "id": "chain_correlation",
+              "status": "enforced",
+              "detail": "case_chain_id is matched on every hop of every traversal."
+            },
+            {
+              "id": "audit_columns",
+              "status": "post_output_only",
+              "detail": "audit_* shares are joined only in the equity audit."
+            },
+            {
+              "id": "provenance",
+              "status": "stated",
+              "detail": "Provider, agency and referral rows are 100% synthetic (SYN-PROV-*, SYN-PARTC-*). Census tract data is real ACS; NSCH screening rates are modeled at state level only."
+            }
+          ],
+          "nsch_screening_rate_by_language": {
+            "English Primary Household Language": 29.6,
+            "Non-English Primary Household Language": 18.9
+          }
+        },
+        "flat_baseline": {
+          "summary": "A flat waitlist sort ranks Eval hub 016 (81), Vendor 025 (80), Vendor 024 (72) first.",
+          "top_by_waitlist": [
+            {
+              "node_id": "SYN-PROV-NY-016",
+              "label": "Eval hub 016",
+              "role": "Multidisciplinary_Eval_Hub",
+              "waitlist": 81,
+              "own_wait_days": 39
+            },
+            {
+              "node_id": "SYN-PROV-NY-025",
+              "label": "Vendor 025",
+              "role": "EI_Therapy_Vendor",
+              "waitlist": 80,
+              "own_wait_days": 38
+            },
+            {
+              "node_id": "SYN-PROV-NY-024",
+              "label": "Vendor 024",
+              "role": "EI_Therapy_Vendor",
+              "waitlist": 72,
+              "own_wait_days": 34
+            },
+            {
+              "node_id": "SYN-PROV-NY-015",
+              "label": "Eval hub 015",
+              "role": "Multidisciplinary_Eval_Hub",
+              "waitlist": 72,
+              "own_wait_days": 34
+            },
+            {
+              "node_id": "SYN-PROV-NY-023",
+              "label": "Vendor 023",
+              "role": "EI_Therapy_Vendor",
+              "waitlist": 64,
+              "own_wait_days": 30
+            }
+          ]
+        }
+      }
+    },
+    {
+      "seq": 12,
+      "type": "node_started",
+      "run_id": "run_5bce9fbfb8",
+      "ts": "2026-12-08T19:41:45.755+00:00",
+      "node": "bottleneck_analyst"
+    },
+    {
+      "seq": 13,
+      "type": "node_completed",
+      "run_id": "run_5bce9fbfb8",
+      "ts": "2026-12-08T19:41:46.020+00:00",
+      "node": "bottleneck_analyst",
+      "iteration": 1,
+      "route": "FIX",
+      "summary": "Causes: Coordinator 012, Coordinator 011, Coordinator 010, Coordinator 009. Symptoms: Eval hub 016, Eval hub 015, Eval hub 014, Eval hub 013.",
+      "data": {
+        "summary": "Causes: Coordinator 012, Coordinator 011, Coordinator 010, Coordinator 009. Symptoms: Eval hub 016, Eval hub 015, Eval hub 014, Eval hub 013.",
+        "causes": [
+          "SYN-PROV-NY-012",
+          "SYN-PROV-NY-011",
+          "SYN-PROV-NY-010",
+          "SYN-PROV-NY-009"
+        ],
+        "symptoms": [
+          "SYN-PROV-NY-016",
+          "SYN-PROV-NY-015",
+          "SYN-PROV-NY-014",
+          "SYN-PROV-NY-013"
+        ],
+        "nodes": [
+          {
+            "node_id": "SYN-PROV-NY-012",
+            "label": "Coordinator 012",
+            "role": "Part_C_Intake_Coordinator",
+            "label_kind": "upstream_routing_hub",
+            "why": "Own wait only 6 days, yet 7 of 9 children it routed hit a re-referral within two hops.",
+            "waitlist": 29,
+            "own_wait_days": 6,
+            "flat_rank": 10,
+            "chains_through": 11,
+            "late_chains_through": 7,
+            "late_days_over_clock": 194.0,
+            "chains_out": 9,
+            "bounced_downstream": 7,
+            "bounced_here": 0,
+            "bilingual": true,
+            "medicaid": true,
+            "part_c_enrolled": true
+          },
+          {
+            "node_id": "SYN-PROV-NY-011",
+            "label": "Coordinator 011",
+            "role": "Part_C_Intake_Coordinator",
+            "label_kind": "upstream_routing_hub",
+            "why": "Own wait only 5 days, yet 7 of 9 children it routed hit a re-referral within two hops.",
+            "waitlist": 24,
+            "own_wait_days": 5,
+            "flat_rank": 11,
+            "chains_through": 11,
+            "late_chains_through": 7,
+            "late_days_over_clock": 189.0,
+            "chains_out": 9,
+            "bounced_downstream": 7,
+            "bounced_here": 0,
+            "bilingual": true,
+            "medicaid": true,
+            "part_c_enrolled": true
+          },
+          {
+            "node_id": "SYN-PROV-NY-010",
+            "label": "Coordinator 010",
+            "role": "Part_C_Intake_Coordinator",
+            "label_kind": "upstream_routing_hub",
+            "why": "Own wait only 9 days, yet 6 of 9 children it routed hit a re-referral within two hops.",
+            "waitlist": 19,
+            "own_wait_days": 9,
+            "flat_rank": 14,
+            "chains_through": 11,
+            "late_chains_through": 6,
+            "late_days_over_clock": 160.0,
+            "chains_out": 9,
+            "bounced_downstream": 6,
+            "bounced_here": 0,
+            "bilingual": true,
+            "medicaid": true,
+            "part_c_enrolled": true
+          },
+          {
+            "node_id": "SYN-PROV-NY-009",
+            "label": "Coordinator 009",
+            "role": "Part_C_Intake_Coordinator",
+            "label_kind": "upstream_routing_hub",
+            "why": "Own wait only 8 days, yet 6 of 8 children it routed hit a re-referral within two hops.",
+            "waitlist": 14,
+            "own_wait_days": 8,
+            "flat_rank": 19,
+            "chains_through": 11,
+            "late_chains_through": 6,
+            "late_days_over_clock": 147.0,
+            "chains_out": 8,
+            "bounced_downstream": 6,
+            "bounced_here": 0,
+            "bilingual": true,
+            "medicaid": true,
+            "part_c_enrolled": true
+          },
+          {
+            "node_id": "SYN-PROV-NY-016",
+            "label": "Eval hub 016",
+            "role": "Multidisciplinary_Eval_Hub",
+            "label_kind": "downstream_symptom",
+            "why": "Queue of 81 and 39-day wait; it re-referred 5 children that upstream fax handoffs sent here.",
+            "waitlist": 81,
+            "own_wait_days": 39,
+            "flat_rank": 1,
+            "chains_through": 7,
+            "late_chains_through": 7,
+            "late_days_over_clock": 194.0,
+            "chains_out": 7,
+            "bounced_downstream": 2,
+            "bounced_here": 5,
+            "bilingual": false,
+            "medicaid": true,
+            "part_c_enrolled": true
+          },
+          {
+            "node_id": "SYN-PROV-NY-015",
+            "label": "Eval hub 015",
+            "role": "Multidisciplinary_Eval_Hub",
+            "label_kind": "downstream_symptom",
+            "why": "Queue of 72 and 34-day wait; it re-referred 5 children that upstream fax handoffs sent here.",
+            "waitlist": 72,
+            "own_wait_days": 34,
+            "flat_rank": 3,
+            "chains_through": 7,
+            "late_chains_through": 7,
+            "late_days_over_clock": 189.0,
+            "chains_out": 7,
+            "bounced_downstream": 2,
+            "bounced_here": 5,
+            "bilingual": true,
+            "medicaid": true,
+            "part_c_enrolled": true
+          },
+          {
+            "node_id": "SYN-PROV-NY-014",
+            "label": "Eval hub 014",
+            "role": "Multidisciplinary_Eval_Hub",
+            "label_kind": "downstream_symptom",
+            "why": "Queue of 63 and 29-day wait; it re-referred 4 children that upstream fax handoffs sent here.",
+            "waitlist": 63,
+            "own_wait_days": 29,
+            "flat_rank": 6,
+            "chains_through": 6,
+            "late_chains_through": 6,
+            "late_days_over_clock": 160.0,
+            "chains_out": 6,
+            "bounced_downstream": 2,
+            "bounced_here": 4,
+            "bilingual": false,
+            "medicaid": true,
+            "part_c_enrolled": true
+          },
+          {
+            "node_id": "SYN-PROV-NY-013",
+            "label": "Eval hub 013",
+            "role": "Multidisciplinary_Eval_Hub",
+            "label_kind": "downstream_symptom",
+            "why": "Queue of 54 and 24-day wait; it re-referred 4 children that upstream fax handoffs sent here.",
+            "waitlist": 54,
+            "own_wait_days": 24,
+            "flat_rank": 8,
+            "chains_through": 6,
+            "late_chains_through": 6,
+            "late_days_over_clock": 147.0,
+            "chains_out": 6,
+            "bounced_downstream": 2,
+            "bounced_here": 4,
+            "bilingual": true,
+            "medicaid": true,
+            "part_c_enrolled": true
+          },
+          {
+            "node_id": "SYN-PROV-NY-025",
+            "label": "Vendor 025",
+            "role": "EI_Therapy_Vendor",
+            "label_kind": "secondary_bounce_point",
+            "why": "Received 8 children and re-referred all 8 onward.",
+            "waitlist": 80,
+            "own_wait_days": 38,
+            "flat_rank": 2,
+            "chains_through": 8,
+            "late_chains_through": 8,
+            "late_days_over_clock": 215.0,
+            "chains_out": 0,
+            "bounced_downstream": 0,
+            "bounced_here": 8,
+            "bilingual": true,
+            "medicaid": true,
+            "part_c_enrolled": true
+          },
+          {
+            "node_id": "SYN-PROV-NY-029",
+            "label": "Vendor 029",
+            "role": "EI_Therapy_Vendor",
+            "label_kind": "endpoint",
+            "why": "Appears in late chains only as the final destination.",
+            "waitlist": 6,
+            "own_wait_days": 8,
+            "flat_rank": 30,
+            "chains_through": 9,
+            "late_chains_through": 9,
+            "late_days_over_clock": 248.0,
+            "chains_out": 0,
+            "bounced_downstream": 0,
+            "bounced_here": 0,
+            "bilingual": true,
+            "medicaid": true,
+            "part_c_enrolled": true
+          },
+          {
+            "node_id": "SYN-PROV-NY-028",
+            "label": "Vendor 028",
+            "role": "EI_Therapy_Vendor",
+            "label_kind": "endpoint",
+            "why": "Appears in late chains only as the final destination.",
+            "waitlist": 15,
+            "own_wait_days": 6,
+            "flat_rank": 17,
+            "chains_through": 9,
+            "late_chains_through": 9,
+            "late_days_over_clock": 227.0,
+            "chains_out": 0,
+            "bounced_downstream": 0,
+            "bounced_here": 0,
+            "bilingual": true,
+            "medicaid": true,
+            "part_c_enrolled": true
+          },
+          {
+            "node_id": "SYN-PROV-NY-030",
+            "label": "Vendor 030",
+            "role": "EI_Therapy_Vendor",
+            "label_kind": "endpoint",
+            "why": "Appears in late chains only as the final destination.",
+            "waitlist": 9,
+            "own_wait_days": 10,
+            "flat_rank": 26,
+            "chains_through": 8,
+            "late_chains_through": 8,
+            "late_days_over_clock": 215.0,
+            "chains_out": 0,
+            "bounced_downstream": 0,
+            "bounced_here": 0,
+            "bilingual": true,
+            "medicaid": true,
+            "part_c_enrolled": true
+          }
+        ]
+      }
+    },
+    {
+      "seq": 14,
+      "type": "node_started",
+      "run_id": "run_5bce9fbfb8",
+      "ts": "2026-12-08T19:41:46.020+00:00",
+      "node": "fix_proposer"
+    },
+    {
+      "seq": 15,
+      "type": "node_completed",
+      "run_id": "run_5bce9fbfb8",
+      "ts": "2026-12-08T19:41:46.040+00:00",
+      "node": "fix_proposer",
+      "iteration": 1,
+      "route": null,
+      "summary": "Propose: add evaluator slots at Eval hub 016. A flat waitlist sort would fund Eval hub 016 first (81 waiting), so test that.",
+      "data": {
+        "summary": "Propose: add evaluator slots at Eval hub 016. A flat waitlist sort would fund Eval hub 016 first (81 waiting), so test that.",
+        "fix_type": "eval_slots",
+        "node_id": "SYN-PROV-NY-016",
+        "rationale": "A flat waitlist sort would fund Eval hub 016 first (81 waiting), so test that."
+      }
+    },
+    {
+      "seq": 16,
+      "type": "node_started",
+      "run_id": "run_5bce9fbfb8",
+      "ts": "2026-12-08T19:41:46.040+00:00",
+      "node": "fix_simulator"
+    },
+    {
+      "seq": 17,
+      "type": "node_completed",
+      "run_id": "run_5bce9fbfb8",
+      "ts": "2026-12-08T19:41:46.182+00:00",
+      "node": "fix_simulator",
+      "iteration": 1,
+      "route": "RETRY",
+      "summary": "Add evaluator slots at Eval hub 016: 0 of 7 late chains cleared, 158 child-days past day 45 removed. Retry with another fix.",
+      "data": {
+        "summary": "Add evaluator slots at Eval hub 016: 0 of 7 late chains cleared, 158 child-days past day 45 removed. Retry with another fix.",
+        "fix_type": "eval_slots",
+        "fix_label": "Add evaluator slots",
+        "node_id": "SYN-PROV-NY-016",
+        "node_label": "Eval hub 016",
+        "affected_late_chains": 7,
+        "cleared": 0,
+        "child_days_over_before": 194.0,
+        "child_days_over_after": 36.0,
+        "child_days_removed": 158.0,
+        "on_time_share_before": 41.0,
+        "on_time_share_after": 41.0,
+        "estimated_days_after": {
+          "min": 49.0,
+          "max": 52.0
+        },
+        "verdict": "does_not_fix_clock",
+        "confounded": false,
+        "assumptions": [
+          "Hub evaluates instead of re-referring (no bounce hop); the fax handoffs into it stay."
+        ],
+        "chains": [
+          {
+            "chain_id": "CHAIN-NY-004",
+            "days_before": 72.0,
+            "days_after": 49.0
+          },
+          {
+            "chain_id": "CHAIN-NY-008",
+            "days_before": 70.0,
+            "days_after": 50.0
+          },
+          {
+            "chain_id": "CHAIN-NY-020",
+            "days_before": 71.0,
+            "days_after": 50.0
+          },
+          {
+            "chain_id": "CHAIN-NY-024",
+            "days_before": 72.0,
+            "days_after": 50.0
+          },
+          {
+            "chain_id": "CHAIN-NY-028",
+            "days_before": 76.0,
+            "days_after": 52.0
+          },
+          {
+            "chain_id": "CHAIN-NY-040",
+            "days_before": 77.0,
+            "days_after": 51.0
+          },
+          {
+            "chain_id": "CHAIN-NY-044",
+            "days_before": 71.0,
+            "days_after": 49.0
+          }
+        ],
+        "rationale": "A flat waitlist sort would fund Eval hub 016 first (81 waiting), so test that.",
+        "attempt": 1
+      }
+    },
+    {
+      "seq": 18,
+      "type": "node_started",
+      "run_id": "run_5bce9fbfb8",
+      "ts": "2026-12-08T19:41:46.182+00:00",
+      "node": "fix_proposer"
+    },
+    {
+      "seq": 19,
+      "type": "node_completed",
+      "run_id": "run_5bce9fbfb8",
+      "ts": "2026-12-08T19:41:46.200+00:00",
+      "node": "fix_proposer",
+      "iteration": 2,
+      "route": null,
+      "summary": "Propose: switch to e-referral at Coordinator 012. Coordinator 012 is an upstream routing hub: short own wait, but the children it faxes onward bounce.",
+      "data": {
+        "summary": "Propose: switch to e-referral at Coordinator 012. Coordinator 012 is an upstream routing hub: short own wait, but the children it faxes onward bounce.",
+        "fix_type": "e_referral",
+        "node_id": "SYN-PROV-NY-012",
+        "rationale": "Coordinator 012 is an upstream routing hub: short own wait, but the children it faxes onward bounce."
+      }
+    },
+    {
+      "seq": 20,
+      "type": "node_started",
+      "run_id": "run_5bce9fbfb8",
+      "ts": "2026-12-08T19:41:46.200+00:00",
+      "node": "fix_simulator"
+    },
+    {
+      "seq": 21,
+      "type": "node_completed",
+      "run_id": "run_5bce9fbfb8",
+      "ts": "2026-12-08T19:41:47.093+00:00",
+      "node": "fix_simulator",
+      "iteration": 2,
+      "route": "DONE",
+      "summary": "Switch to e-referral at Coordinator 012: 7 of 7 late chains cleared, 194 child-days past day 45 removed. Stop: fix found.",
+      "data": {
+        "summary": "Switch to e-referral at Coordinator 012: 7 of 7 late chains cleared, 194 child-days past day 45 removed. Stop: fix found.",
+        "fix_type": "e_referral",
+        "fix_label": "Switch to e-referral",
+        "node_id": "SYN-PROV-NY-012",
+        "node_label": "Coordinator 012",
+        "affected_late_chains": 7,
+        "cleared": 7,
+        "child_days_over_before": 194.0,
+        "child_days_over_after": 0.0,
+        "child_days_removed": 194.0,
+        "on_time_share_before": 41.0,
+        "on_time_share_after": 57.0,
+        "estimated_days_after": {
+          "min": 40.0,
+          "max": 44.0
+        },
+        "verdict": "fund_first",
+        "confounded": false,
+        "assumptions": [
+          "Coordinator routes by e-referral to an eval hub (13.0 days, its own average), then hub to vendor (16.0 days); the clinic hop stays as logged."
+        ],
+        "chains": [
+          {
+            "chain_id": "CHAIN-NY-004",
+            "days_before": 72.0,
+            "days_after": 41.0
+          },
+          {
+            "chain_id": "CHAIN-NY-008",
+            "days_before": 70.0,
+            "days_after": 44.0
+          },
+          {
+            "chain_id": "CHAIN-NY-020",
+            "days_before": 71.0,
+            "days_after": 40.0
+          },
+          {
+            "chain_id": "CHAIN-NY-024",
+            "days_before": 72.0,
+            "days_after": 44.0
+          },
+          {
+            "chain_id": "CHAIN-NY-028",
+            "days_before": 76.0,
+            "days_after": 42.0
+          },
+          {
+            "chain_id": "CHAIN-NY-040",
+            "days_before": 77.0,
+            "days_after": 41.0
+          },
+          {
+            "chain_id": "CHAIN-NY-044",
+            "days_before": 71.0,
+            "days_after": 42.0
+          }
+        ],
+        "rationale": "Coordinator 012 is an upstream routing hub: short own wait, but the children it faxes onward bounce.",
+        "attempt": 2,
+        "best_fix": {
+          "attempt": 2,
+          "fix_type": "e_referral",
+          "fix_label": "Switch to e-referral",
+          "node_id": "SYN-PROV-NY-012",
+          "node_label": "Coordinator 012",
+          "cleared": 7,
+          "affected_late_chains": 7,
+          "child_days_removed": 194.0,
+          "verdict": "fund_first",
+          "confounded": false
+        }
+      }
+    },
+    {
+      "seq": 22,
+      "type": "node_started",
+      "run_id": "run_5bce9fbfb8",
+      "ts": "2026-12-08T19:41:47.093+00:00",
+      "node": "equity_auditor"
+    },
+    {
+      "seq": 23,
+      "type": "node_completed",
+      "run_id": "run_5bce9fbfb8",
+      "ts": "2026-12-08T19:41:47.755+00:00",
+      "node": "equity_auditor",
+      "iteration": 1,
+      "route": null,
+      "summary": "Late versus on-time tracts: poverty 21.8% vs 23.9%, no car 32.3% vs 38.7%. After the fix, 5 of 7 children face trips over 60 km; 2 of them live in zero-vehicle-heavy tracts and are flagged for tele-assessment or mobile evaluation.",
+      "data": {
+        "summary": "Late versus on-time tracts: poverty 21.8% vs 23.9%, no car 32.3% vs 38.7%. After the fix, 5 of 7 children face trips over 60 km; 2 of them live in zero-vehicle-heavy tracts and are flagged for tele-assessment or mobile evaluation.",
+        "baseline": {
+          "late": {
+            "chains": 26,
+            "poverty_rate": 21.8,
+            "no_vehicle_rate": 32.3,
+            "audit_black_share": 11.2,
+            "audit_hispanic_share": 26.5,
+            "audit_asian_share": 1.9,
+            "audit_indigenous_share": 0.4,
+            "audit_white_share": 58.2
+          },
+          "on_time": {
+            "chains": 18,
+            "poverty_rate": 23.9,
+            "no_vehicle_rate": 38.7,
+            "audit_black_share": 12.5,
+            "audit_hispanic_share": 31.4,
+            "audit_asian_share": 1.8,
+            "audit_indigenous_share": 0.5,
+            "audit_white_share": 52.6
+          }
+        },
+        "rule": "audit_* columns are joined after recommendations and never used to rank or route.",
+        "after_fix": {
+          "fix_type": "e_referral",
+          "node_id": "SYN-PROV-NY-012",
+          "new_eval_hub": "SYN-PROV-NY-020",
+          "children": 7,
+          "avg_km_to_eval": 165.0,
+          "over_60_km": 5,
+          "over_60_km_low_car_tract": 2,
+          "far_trip_km": 60.0,
+          "distance_method": "haversine on tract and provider coordinates (local)",
+          "recommendation": "Offer tele-assessment or a mobile evaluation visit, plus transport support, for children with long trips."
+        },
+        "travel_guardrail": {
+          "summary": "5 of 7 children would travel over 60 km to Eval hub 020; 2 of them live in tracts where at least 15% of households have no vehicle. Offer tele-assessment or mobile evaluation for those children.",
+          "coordinator_id": "SYN-PROV-NY-012",
+          "hub_id": "SYN-PROV-NY-020",
+          "hub_label": "Eval hub 020",
+          "children": 7,
+          "avg_km": 165.0,
+          "over_far_km": 5,
+          "flagged_high": 2,
+          "distance_method": "haversine on tract and provider coordinates (local)",
+          "rule": "Uses no_vehicle_rate and distance only; audit_* columns are never read.",
+          "recommendation": "Tele-assessment or a mobile evaluation visit, plus Medicaid transport, for flagged children.",
+          "checks": [
+            {
+              "chain_id": "CHAIN-NY-004",
+              "tract": "36005017500",
+              "county": "Bronx County",
+              "hub_id": "SYN-PROV-NY-020",
+              "hub_label": "Eval hub 020",
+              "km": 160.0,
+              "miles": 100.0,
+              "no_vehicle_rate": 86.2,
+              "far": true,
+              "low_car_tract": true,
+              "flag": "high",
+              "action": "Offer tele-assessment or a mobile/home evaluation visit; if an in-person visit is needed, book Medicaid transport before the evaluation date. A closer qualified hub is Eval hub 017 (1 km); check its capacity.",
+              "nearer_qualified_hubs": [
+                {
+                  "hub_id": "SYN-PROV-NY-017",
+                  "label": "Eval hub 017",
+                  "km": 1.0
+                },
+                {
+                  "hub_id": "SYN-PROV-NY-018",
+                  "label": "Eval hub 018",
+                  "km": 3.0
+                }
+              ],
+              "distance_method": "haversine on tract and provider coordinates (local)",
+              "thresholds": {
+                "far_trip_km": 60.0,
+                "low_car_rate_pct": 15.0
+              }
+            },
+            {
+              "chain_id": "CHAIN-NY-008",
+              "tract": "36005040702",
+              "county": "Bronx County",
+              "hub_id": "SYN-PROV-NY-020",
+              "hub_label": "Eval hub 020",
+              "km": 157.0,
+              "miles": 98.0,
+              "no_vehicle_rate": 70.8,
+              "far": true,
+              "low_car_tract": true,
+              "flag": "high",
+              "action": "Offer tele-assessment or a mobile/home evaluation visit; if an in-person visit is needed, book Medicaid transport before the evaluation date. A closer qualified hub is Eval hub 018 (2 km); check its capacity.",
+              "nearer_qualified_hubs": [
+                {
+                  "hub_id": "SYN-PROV-NY-018",
+                  "label": "Eval hub 018",
+                  "km": 2.0
+                },
+                {
+                  "hub_id": "SYN-PROV-NY-017",
+                  "label": "Eval hub 017",
+                  "km": 6.0
+                }
+              ],
+              "distance_method": "haversine on tract and provider coordinates (local)",
+              "thresholds": {
+                "far_trip_km": 60.0,
+                "low_car_rate_pct": 15.0
+              }
+            },
+            {
+              "chain_id": "CHAIN-NY-020",
+              "tract": "36025971200",
+              "county": "Delaware County",
+              "hub_id": "SYN-PROV-NY-020",
+              "hub_label": "Eval hub 020",
+              "km": 2.0,
+              "miles": 1.0,
+              "no_vehicle_rate": 13.5,
+              "far": false,
+              "low_car_tract": false,
+              "flag": "ok",
+              "action": "Trip is within range; no travel action needed.",
+              "nearer_qualified_hubs": [
+                {
+                  "hub_id": "SYN-PROV-NY-019",
+                  "label": "Eval hub 019",
+                  "km": 26.0
+                }
+              ],
+              "distance_method": "haversine on tract and provider coordinates (local)",
+              "thresholds": {
+                "far_trip_km": 60.0,
+                "low_car_rate_pct": 15.0
+              }
+            },
+            {
+              "chain_id": "CHAIN-NY-024",
+              "tract": "36025970700",
+              "county": "Delaware County",
+              "hub_id": "SYN-PROV-NY-020",
+              "hub_label": "Eval hub 020",
+              "km": 20.0,
+              "miles": 13.0,
+              "no_vehicle_rate": 3.7,
+              "far": false,
+              "low_car_tract": false,
+              "flag": "ok",
+              "action": "Trip is within range; no travel action needed.",
+              "nearer_qualified_hubs": [
+                {
+                  "hub_id": "SYN-PROV-NY-019",
+                  "label": "Eval hub 019",
+                  "km": 14.0
+                }
+              ],
+              "distance_method": "haversine on tract and provider coordinates (local)",
+              "thresholds": {
+                "far_trip_km": 60.0,
+                "low_car_rate_pct": 15.0
+              }
+            },
+            {
+              "chain_id": "CHAIN-NY-028",
+              "tract": "36089492700",
+              "county": "St. Lawrence County",
+              "hub_id": "SYN-PROV-NY-020",
+              "hub_label": "Eval hub 020",
+              "km": 253.0,
+              "miles": 157.0,
+              "no_vehicle_rate": 8.7,
+              "far": true,
+              "low_car_tract": false,
+              "flag": "watch",
+              "action": "Long trip: confirm the family can get there; offer tele-assessment or Medicaid transport.",
+              "nearer_qualified_hubs": [],
+              "distance_method": "haversine on tract and provider coordinates (local)",
+              "thresholds": {
+                "far_trip_km": 60.0,
+                "low_car_rate_pct": 15.0
+              }
+            },
+            {
+              "chain_id": "CHAIN-NY-040",
+              "tract": "36089491000",
+              "county": "St. Lawrence County",
+              "hub_id": "SYN-PROV-NY-020",
+              "hub_label": "Eval hub 020",
+              "km": 284.0,
+              "miles": 176.0,
+              "no_vehicle_rate": 4.1,
+              "far": true,
+              "low_car_tract": false,
+              "flag": "watch",
+              "action": "Long trip: confirm the family can get there; offer tele-assessment or Medicaid transport.",
+              "nearer_qualified_hubs": [],
+              "distance_method": "haversine on tract and provider coordinates (local)",
+              "thresholds": {
+                "far_trip_km": 60.0,
+                "low_car_rate_pct": 15.0
+              }
+            },
+            {
+              "chain_id": "CHAIN-NY-044",
+              "tract": "36089491700",
+              "county": "St. Lawrence County",
+              "hub_id": "SYN-PROV-NY-020",
+              "hub_label": "Eval hub 020",
+              "km": 282.0,
+              "miles": 175.0,
+              "no_vehicle_rate": 13.6,
+              "far": true,
+              "low_car_tract": false,
+              "flag": "watch",
+              "action": "Long trip: confirm the family can get there; offer tele-assessment or Medicaid transport.",
+              "nearer_qualified_hubs": [],
+              "distance_method": "haversine on tract and provider coordinates (local)",
+              "thresholds": {
+                "far_trip_km": 60.0,
+                "low_car_rate_pct": 15.0
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "seq": 24,
+      "type": "node_started",
+      "run_id": "run_5bce9fbfb8",
+      "ts": "2026-12-08T19:41:47.755+00:00",
+      "node": "approval_gate"
+    },
+    {
+      "seq": 25,
+      "type": "awaiting_approval",
+      "run_id": "run_5bce9fbfb8",
+      "ts": "2026-12-08T19:41:47.760+00:00",
+      "node": "approval_gate",
+      "interrupt_id": "d21237c6-6b4d-45e4-ad1d-3f9c09860506",
+      "message": "Approve: switch to e-referral at Coordinator 012 (7 of 7 late children cleared, 194 child-days) and send the network patch to Track 1?",
+      "payload": {
+        "recommended_fix": {
+          "attempt": 2,
+          "fix_type": "e_referral",
+          "fix_label": "Switch to e-referral",
+          "node_id": "SYN-PROV-NY-012",
+          "node_label": "Coordinator 012",
+          "cleared": 7,
+          "affected_late_chains": 7,
+          "child_days_removed": 194.0,
+          "verdict": "fund_first",
+          "confounded": false
+        },
+        "attempts": [
+          {
+            "attempt": 1,
+            "fix_type": "eval_slots",
+            "fix_label": "Add evaluator slots",
+            "node_id": "SYN-PROV-NY-016",
+            "node_label": "Eval hub 016",
+            "cleared": 0,
+            "affected_late_chains": 7,
+            "child_days_removed": 158.0,
+            "verdict": "does_not_fix_clock",
+            "confounded": false
+          },
+          {
+            "attempt": 2,
+            "fix_type": "e_referral",
+            "fix_label": "Switch to e-referral",
+            "node_id": "SYN-PROV-NY-012",
+            "node_label": "Coordinator 012",
+            "cleared": 7,
+            "affected_late_chains": 7,
+            "child_days_removed": 194.0,
+            "verdict": "fund_first",
+            "confounded": false
+          }
+        ],
+        "ladder": [
+          {
+            "step": 0,
+            "label": "Today",
+            "on_time_share": 41.0,
+            "on_time": 18,
+            "cumulative_child_days_removed": 0.0
+          },
+          {
+            "step": 1,
+            "label": "+ Coordinator 012 to e-referral",
+            "node_id": "SYN-PROV-NY-012",
+            "fix_type": "e_referral",
+            "cleared": 7,
+            "child_days_removed": 194.0,
+            "on_time": 25,
+            "on_time_share": 57.0,
+            "cumulative_child_days_removed": 194.0
+          },
+          {
+            "step": 2,
+            "label": "+ Coordinator 011 to e-referral",
+            "node_id": "SYN-PROV-NY-011",
+            "fix_type": "e_referral",
+            "cleared": 7,
+            "child_days_removed": 189.0,
+            "on_time": 32,
+            "on_time_share": 73.0,
+            "cumulative_child_days_removed": 383.0
+          },
+          {
+            "step": 3,
+            "label": "+ Coordinator 010 to e-referral",
+            "node_id": "SYN-PROV-NY-010",
+            "fix_type": "e_referral",
+            "cleared": 6,
+            "child_days_removed": 160.0,
+            "on_time": 38,
+            "on_time_share": 86.0,
+            "cumulative_child_days_removed": 543.0
+          },
+          {
+            "step": 4,
+            "label": "+ Coordinator 009 to e-referral",
+            "node_id": "SYN-PROV-NY-009",
+            "fix_type": "e_referral",
+            "cleared": 6,
+            "child_days_removed": 147.0,
+            "on_time": 44,
+            "on_time_share": 100.0,
+            "cumulative_child_days_removed": 690.0
+          }
+        ],
+        "equity": {
+          "fix_type": "e_referral",
+          "node_id": "SYN-PROV-NY-012",
+          "new_eval_hub": "SYN-PROV-NY-020",
+          "children": 7,
+          "avg_km_to_eval": 165.0,
+          "over_60_km": 5,
+          "over_60_km_low_car_tract": 2,
+          "far_trip_km": 60.0,
+          "distance_method": "haversine on tract and provider coordinates (local)",
+          "recommendation": "Offer tele-assessment or a mobile evaluation visit, plus transport support, for children with long trips."
+        },
+        "options": {
+          "approved": "bool",
+          "rungs": "int, how many ladder rungs to approve (default 1)",
+          "note": "str, optional"
+        }
+      }
+    }
+  ]
+}

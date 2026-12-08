@@ -213,27 +213,15 @@ export default function TriageHome() {
           <span className="text-xs text-slate-500">{x.subtitle}</span>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-          <span className="rounded-md bg-red-50 px-2.5 py-1 text-red-800">{x.breached(breached)}</span>
-          <span className="rounded-md bg-amber-50 px-2.5 py-1 text-amber-800">{x.aging(cliff)}</span>
-          <span className="rounded-md bg-slate-100 px-2.5 py-1 font-mono text-slate-700">{x.decided(decidedN, total)}</span>
-          <span className="rounded-md border border-amber-400 px-2.5 py-1 text-amber-800">{x.synthetic}</span>
-          <div role="group" aria-label="Interface language" className="ml-1 flex overflow-hidden rounded-md border border-slate-300">
-            {UI_LANG_OPTIONS.map((o) => (
-              <button
-                key={o.code}
-                onClick={() => setLang(o.code)}
-                aria-pressed={lang === o.code}
-                title={o.label}
-                className={`px-2.5 py-1 ${lang === o.code ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 hover:bg-slate-50'}`}
-              >
-                {o.short}
-              </button>
-            ))}
-          </div>
-          <button onClick={() => openAgents()} className="rounded-md bg-teal-700 px-3 py-1 text-white hover:bg-teal-800">
-            {x.agents}
-          </button>
-          <a href="#/full" className="text-slate-500 underline">{x.fullView}</a>
+          <span className="rounded-md bg-red-50 px-2.5 py-1 text-red-800">{breached} breached &gt;45d</span>
+          <span className="rounded-md bg-amber-50 px-2.5 py-1 text-amber-800">{cliff} aging out ≤6m</span>
+          <span className="rounded-md bg-slate-100 px-2.5 py-1 font-mono text-slate-700">
+            {decidedN}/{total} decided
+          </span>
+          <span className="rounded-md border border-amber-400 px-2.5 py-1 text-amber-800">Synthetic data</span>
+          <a href="#/screening" className="ml-2 text-teal-800 underline">Screening days</a>
+          <a href="#/agents" className="ml-2 text-teal-800 underline">Agents</a>
+          <a href="#/full" className="text-slate-500 underline">Full detail view</a>
         </div>
         {x.caveat && <p className="w-full text-right text-[11px] text-slate-500">{x.caveat}</p>}
       </header>

@@ -1,0 +1,34 @@
+{
+  "summary": "limited_english_rate is 0.0 in 89 of 89 tracts and is not used; NSCH has 6 statewide strata, aggregated before use.",
+  "checks": [
+    {
+      "id": "lep_all_zero",
+      "status": "excluded",
+      "detail": "limited_english_rate = 0.0 in 89 of 89 tracts."
+    },
+    {
+      "id": "nsch_grain",
+      "status": "aggregated",
+      "detail": "6 statewide strata; never joined to tracts on state alone."
+    },
+    {
+      "id": "chain_correlation",
+      "status": "enforced",
+      "detail": "case_chain_id is matched on every hop of every traversal."
+    },
+    {
+      "id": "audit_columns",
+      "status": "post_output_only",
+      "detail": "audit_* shares are joined only in the equity audit."
+    },
+    {
+      "id": "provenance",
+      "status": "stated",
+      "detail": "Provider, agency and referral rows are 100% synthetic (SYN-PROV-*, SYN-PARTC-*). Census tract data is real ACS; NSCH screening rates are modeled at state level only."
+    }
+  ],
+  "nsch_screening_rate_by_language": {
+    "English Primary Household Language": 29.6,
+    "Non-English Primary Household Language": 18.9
+  }
+}

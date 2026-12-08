@@ -1,0 +1,108 @@
+{
+  "summary": "Same clinic and coordinator: CHAIN-NY-040 took 77 days, CHAIN-NY-032 took 37. They split at hop 2.",
+  "clinic_id": "SYN-PROV-NY-008",
+  "coordinator_id": "SYN-PROV-NY-012",
+  "clock_days": 45,
+  "late": {
+    "chain_id": "CHAIN-NY-040",
+    "total_days": 77.0,
+    "age_months": 25,
+    "concern": "Feeding & Sensory",
+    "hops": [
+      {
+        "hop": 1,
+        "from_id": "SYN-PROV-NY-008",
+        "from_label": "Clinic 008",
+        "to_id": "SYN-PROV-NY-012",
+        "to_label": "Coordinator 012",
+        "channel": "phone_voicemail",
+        "reason": "Initial Developmental Screen Referral",
+        "is_bounce": false,
+        "days": 12.0,
+        "cumulative_days": 12.0
+      },
+      {
+        "hop": 2,
+        "from_id": "SYN-PROV-NY-012",
+        "from_label": "Coordinator 012",
+        "to_id": "SYN-PROV-NY-016",
+        "to_label": "Eval hub 016",
+        "channel": "paper_fax",
+        "reason": "Multidisciplinary Evaluation Assignment",
+        "is_bounce": false,
+        "days": 23.0,
+        "cumulative_days": 35.0
+      },
+      {
+        "hop": 3,
+        "from_id": "SYN-PROV-NY-016",
+        "from_label": "Eval hub 016",
+        "to_id": "SYN-PROV-NY-025",
+        "to_label": "Vendor 025",
+        "channel": "paper_fax",
+        "reason": "Initial Therapy Assignment",
+        "is_bounce": false,
+        "days": 22.0,
+        "cumulative_days": 57.0
+      },
+      {
+        "hop": 4,
+        "from_id": "SYN-PROV-NY-025",
+        "from_label": "Vendor 025",
+        "to_id": "SYN-PROV-NY-030",
+        "to_label": "Vendor 030",
+        "channel": "ehr_electronic_portal",
+        "reason": "Re-Referral Bounce: Therapy Cap / Medicaid Credential Hold",
+        "is_bounce": true,
+        "days": 20.0,
+        "cumulative_days": 77.0
+      }
+    ]
+  },
+  "on_time": {
+    "chain_id": "CHAIN-NY-032",
+    "total_days": 37.0,
+    "age_months": 17,
+    "concern": "Feeding & Sensory",
+    "hops": [
+      {
+        "hop": 1,
+        "from_id": "SYN-PROV-NY-008",
+        "from_label": "Clinic 008",
+        "to_id": "SYN-PROV-NY-012",
+        "to_label": "Coordinator 012",
+        "channel": "ehr_electronic_portal",
+        "reason": "Initial Developmental Screen Referral",
+        "is_bounce": false,
+        "days": 8.0,
+        "cumulative_days": 8.0
+      },
+      {
+        "hop": 2,
+        "from_id": "SYN-PROV-NY-012",
+        "from_label": "Coordinator 012",
+        "to_id": "SYN-PROV-NY-020",
+        "to_label": "Eval hub 020",
+        "channel": "ehr_electronic_portal",
+        "reason": "Multidisciplinary Evaluation Assignment",
+        "is_bounce": false,
+        "days": 12.0,
+        "cumulative_days": 20.0
+      },
+      {
+        "hop": 3,
+        "from_id": "SYN-PROV-NY-020",
+        "from_label": "Eval hub 020",
+        "to_id": "SYN-PROV-NY-027",
+        "to_label": "Vendor 027",
+        "channel": "ehr_electronic_portal",
+        "reason": "Post-Evaluation IFSP Therapy Authorization",
+        "is_bounce": false,
+        "days": 17.0,
+        "cumulative_days": 37.0
+      }
+    ]
+  },
+  "split_hop": 2,
+  "split_explanation": "Hop 2: Coordinator 012 sent the child by paper fax to Eval hub 016, which has 81 waiting and no bilingual evaluator."
+}

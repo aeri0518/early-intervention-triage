@@ -1,0 +1,46 @@
+{
+  "summary": "1 of 1 children would travel over 60 km to Eval hub 020; 1 of them live in tracts where at least 15% of households have no vehicle. Offer tele-assessment or mobile evaluation for those children.",
+  "coordinator_id": "SYN-PROV-NY-012",
+  "hub_id": "SYN-PROV-NY-020",
+  "hub_label": "Eval hub 020",
+  "children": 1,
+  "avg_km": 160.0,
+  "over_far_km": 1,
+  "flagged_high": 1,
+  "distance_method": "haversine on tract and provider coordinates (local)",
+  "rule": "Uses no_vehicle_rate and distance only; audit_* columns are never read.",
+  "recommendation": "Tele-assessment or a mobile evaluation visit, plus Medicaid transport, for flagged children.",
+  "checks": [
+    {
+      "chain_id": null,
+      "tract": "36005017500",
+      "county": "Bronx County",
+      "hub_id": "SYN-PROV-NY-020",
+      "hub_label": "Eval hub 020",
+      "km": 160.0,
+      "miles": 100.0,
+      "no_vehicle_rate": 86.2,
+      "far": true,
+      "low_car_tract": true,
+      "flag": "high",
+      "action": "Offer tele-assessment or a mobile/home evaluation visit; if an in-person visit is needed, book Medicaid transport before the evaluation date. A closer qualified hub is Eval hub 017 (1 km); check its capacity.",
+      "nearer_qualified_hubs": [
+        {
+          "hub_id": "SYN-PROV-NY-017",
+          "label": "Eval hub 017",
+          "km": 1.0
+        },
+        {
+          "hub_id": "SYN-PROV-NY-018",
+          "label": "Eval hub 018",
+          "km": 3.0
+        }
+      ],
+      "distance_method": "haversine on tract and provider coordinates (local)",
+      "thresholds": {
+        "far_trip_km": 60.0,
+        "low_car_rate_pct": 15.0
+      }
+    }
+  ]
+}

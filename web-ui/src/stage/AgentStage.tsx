@@ -94,7 +94,12 @@ export const AgentStage: React.FC<{ defaultMode?: StageMode }> = ({ defaultMode 
         </aside>
       </div>
 
-      {st.brief && (
+      {st.briefDocument ? (
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <h3 className="text-[11px] font-bold uppercase tracking-wide text-slate-500">45-Day Pathway & Bottleneck Brief</h3>
+          <pre className="mt-1 whitespace-pre-wrap text-sm text-slate-800 font-sans">{honestTrack1(st.briefDocument, s.health?.track1_connected)}</pre>
+        </section>
+      ) : st.brief && (
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <h3 className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Brief</h3>
           <p className="mt-1 whitespace-pre-line text-sm text-slate-800">{honestTrack1(st.brief, s.health?.track1_connected)}</p>

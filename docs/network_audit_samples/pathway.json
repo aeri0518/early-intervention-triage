@@ -1,0 +1,179 @@
+{
+  "summary": "Breached path through Coordinator 012: Clinic 008 → Coordinator 012 (phone voicemail, 12 d, day 12) → Eval hub 016 (paper fax, 23 d, day 35) → Vendor 025 (paper fax, 22 d, day 57) → Vendor 030 (e-referral, 20 d, day 77): 77 days, 32 days past day 45. Route to copy: Clinic 004 → Coordinator 012 (e-referral, 8 d, day 8) → Eval hub 020 (e-referral, 14 d, day 22) → Vendor 027 (e-referral, 15 d, day 37): 37 days, 8 days inside day 45. Seen in 1 on-time chain(s).",
+  "coordinator_id": "SYN-PROV-NY-012",
+  "breached": {
+    "chain_id": "CHAIN-NY-040",
+    "clock_days": 45,
+    "n_hops": 4,
+    "total_days": 77.0,
+    "within_clock": false,
+    "days_over": 32.0,
+    "days_under": 0.0,
+    "breached_at_hop": 3,
+    "tract": "36089491000",
+    "age_months": 25,
+    "concern": "Feeding & Sensory",
+    "nodes": [
+      "SYN-PROV-NY-008",
+      "SYN-PROV-NY-012",
+      "SYN-PROV-NY-016",
+      "SYN-PROV-NY-025",
+      "SYN-PROV-NY-030"
+    ],
+    "labels": [
+      "Clinic 008",
+      "Coordinator 012",
+      "Eval hub 016",
+      "Vendor 025",
+      "Vendor 030"
+    ],
+    "hops": [
+      {
+        "hop": 1,
+        "from_id": "SYN-PROV-NY-008",
+        "from_label": "Clinic 008",
+        "to_id": "SYN-PROV-NY-012",
+        "to_label": "Coordinator 012",
+        "channel": "phone_voicemail",
+        "reason": "Initial Developmental Screen Referral",
+        "is_bounce": false,
+        "days": 12.0,
+        "cumulative_days": 12.0,
+        "channel_label": "phone voicemail",
+        "days_left_on_clock": 33.0,
+        "past_clock": false
+      },
+      {
+        "hop": 2,
+        "from_id": "SYN-PROV-NY-012",
+        "from_label": "Coordinator 012",
+        "to_id": "SYN-PROV-NY-016",
+        "to_label": "Eval hub 016",
+        "channel": "paper_fax",
+        "reason": "Multidisciplinary Evaluation Assignment",
+        "is_bounce": false,
+        "days": 23.0,
+        "cumulative_days": 35.0,
+        "channel_label": "paper fax",
+        "days_left_on_clock": 10.0,
+        "past_clock": false
+      },
+      {
+        "hop": 3,
+        "from_id": "SYN-PROV-NY-016",
+        "from_label": "Eval hub 016",
+        "to_id": "SYN-PROV-NY-025",
+        "to_label": "Vendor 025",
+        "channel": "paper_fax",
+        "reason": "Initial Therapy Assignment",
+        "is_bounce": false,
+        "days": 22.0,
+        "cumulative_days": 57.0,
+        "channel_label": "paper fax",
+        "days_left_on_clock": -12.0,
+        "past_clock": true
+      },
+      {
+        "hop": 4,
+        "from_id": "SYN-PROV-NY-025",
+        "from_label": "Vendor 025",
+        "to_id": "SYN-PROV-NY-030",
+        "to_label": "Vendor 030",
+        "channel": "ehr_electronic_portal",
+        "reason": "Re-Referral Bounce: Therapy Cap / Medicaid Credential Hold",
+        "is_bounce": true,
+        "days": 20.0,
+        "cumulative_days": 77.0,
+        "channel_label": "e-referral",
+        "days_left_on_clock": -32.0,
+        "past_clock": true
+      }
+    ],
+    "text": "Clinic 008 → Coordinator 012 (phone voicemail, 12 d, day 12) → Eval hub 016 (paper fax, 23 d, day 35) → Vendor 025 (paper fax, 22 d, day 57) → Vendor 030 (e-referral, 20 d, day 77): 77 days, 32 days past day 45."
+  },
+  "compliant": {
+    "summary": "Route to copy: Clinic 004 → Coordinator 012 (e-referral, 8 d, day 8) → Eval hub 020 (e-referral, 14 d, day 22) → Vendor 027 (e-referral, 15 d, day 37): 37 days, 8 days inside day 45. Seen in 1 on-time chain(s).",
+    "coordinator_id": "SYN-PROV-NY-012",
+    "eval_hub_id": "SYN-PROV-NY-020",
+    "eval_hub_label": "Eval hub 020",
+    "observed_chain_ids": [
+      "CHAIN-NY-012"
+    ],
+    "observed_days": [
+      37.0
+    ],
+    "trace": {
+      "chain_id": "CHAIN-NY-012",
+      "clock_days": 45,
+      "n_hops": 3,
+      "total_days": 37.0,
+      "within_clock": true,
+      "days_over": 0.0,
+      "days_under": 8.0,
+      "breached_at_hop": null,
+      "tract": "36005027300",
+      "age_months": 21,
+      "concern": "Feeding & Sensory",
+      "nodes": [
+        "SYN-PROV-NY-004",
+        "SYN-PROV-NY-012",
+        "SYN-PROV-NY-020",
+        "SYN-PROV-NY-027"
+      ],
+      "labels": [
+        "Clinic 004",
+        "Coordinator 012",
+        "Eval hub 020",
+        "Vendor 027"
+      ],
+      "hops": [
+        {
+          "hop": 1,
+          "from_id": "SYN-PROV-NY-004",
+          "from_label": "Clinic 004",
+          "to_id": "SYN-PROV-NY-012",
+          "to_label": "Coordinator 012",
+          "channel": "ehr_electronic_portal",
+          "reason": "Initial Developmental Screen Referral",
+          "is_bounce": false,
+          "days": 8.0,
+          "cumulative_days": 8.0,
+          "channel_label": "e-referral",
+          "days_left_on_clock": 37.0,
+          "past_clock": false
+        },
+        {
+          "hop": 2,
+          "from_id": "SYN-PROV-NY-012",
+          "from_label": "Coordinator 012",
+          "to_id": "SYN-PROV-NY-020",
+          "to_label": "Eval hub 020",
+          "channel": "ehr_electronic_portal",
+          "reason": "Multidisciplinary Evaluation Assignment",
+          "is_bounce": false,
+          "days": 14.0,
+          "cumulative_days": 22.0,
+          "channel_label": "e-referral",
+          "days_left_on_clock": 23.0,
+          "past_clock": false
+        },
+        {
+          "hop": 3,
+          "from_id": "SYN-PROV-NY-020",
+          "from_label": "Eval hub 020",
+          "to_id": "SYN-PROV-NY-027",
+          "to_label": "Vendor 027",
+          "channel": "ehr_electronic_portal",
+          "reason": "Post-Evaluation IFSP Therapy Authorization",
+          "is_bounce": false,
+          "days": 15.0,
+          "cumulative_days": 37.0,
+          "channel_label": "e-referral",
+          "days_left_on_clock": 8.0,
+          "past_clock": false
+        }
+      ],
+      "text": "Clinic 004 → Coordinator 012 (e-referral, 8 d, day 8) → Eval hub 020 (e-referral, 14 d, day 22) → Vendor 027 (e-referral, 15 d, day 37): 37 days, 8 days inside day 45."
+    }
+  }
+}

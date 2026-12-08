@@ -1,0 +1,40 @@
+{
+  "summary": "A flat waitlist sort ranks Eval hub 016 (81), Vendor 025 (80), Vendor 024 (72) first.",
+  "top_by_waitlist": [
+    {
+      "node_id": "SYN-PROV-NY-016",
+      "label": "Eval hub 016",
+      "role": "Multidisciplinary_Eval_Hub",
+      "waitlist": 81,
+      "own_wait_days": 39
+    },
+    {
+      "node_id": "SYN-PROV-NY-025",
+      "label": "Vendor 025",
+      "role": "EI_Therapy_Vendor",
+      "waitlist": 80,
+      "own_wait_days": 38
+    },
+    {
+      "node_id": "SYN-PROV-NY-024",
+      "label": "Vendor 024",
+      "role": "EI_Therapy_Vendor",
+      "waitlist": 72,
+      "own_wait_days": 34
+    },
+    {
+      "node_id": "SYN-PROV-NY-015",
+      "label": "Eval hub 015",
+      "role": "Multidisciplinary_Eval_Hub",
+      "waitlist": 72,
+      "own_wait_days": 34
+    },
+    {
+      "node_id": "SYN-PROV-NY-023",
+      "label": "Vendor 023",
+      "role": "EI_Therapy_Vendor",
+      "waitlist": 64,
+      "own_wait_days": 30
+    }
+  ]
+}
