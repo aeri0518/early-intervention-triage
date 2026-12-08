@@ -255,6 +255,7 @@ def test_screening_plan(b):
 
 
 def test_screening_question_runs_through_workflow():
+    api.set_manager(api.RunManager(llm_mode="gemini", model=FakeLlm(model="fake")))
     with TestClient(app) as client:
         run = client.post("/api/audit/runs", json={"question": "We have 3 screening days. Where should we go?"}).json()
         for _ in range(100):
@@ -268,4 +269,6 @@ def test_screening_question_runs_through_workflow():
         assert len(res["screening"]["today"]["selected"]) == 2
         assert len(res["screening"]["after_fix"]["selected"]) == 3
         assert "## Screening-day plan" in res["brief_document"]
+        assert got["node_status"]["brief_writer"] != "done"  # no LLM-written figures on this route
         assert client.get("/api/audit/screening?days=2").status_code == 200
+    api.set_manager(None)

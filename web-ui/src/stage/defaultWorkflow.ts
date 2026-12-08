@@ -39,7 +39,7 @@ export const DEFAULT_WORKFLOW: Workflow = {
     { from: 'bottleneck_analyst', to: 'replay_builder', route: 'REPLAY' },
     { from: 'bottleneck_analyst', to: 'working_well_finder', route: 'WORKING' },
     { from: 'bottleneck_analyst', to: 'screening_planner', route: 'SCREEN' },
-    { from: 'screening_planner', to: 'brief_prep' },
+    { from: 'screening_planner', to: 'brief_assembler' },
     { from: 'fix_proposer', to: 'fix_simulator' },
     { from: 'fix_simulator', to: 'fix_proposer', route: 'RETRY' },
     { from: 'fix_simulator', to: 'equity_auditor', route: 'DONE' },

@@ -25,6 +25,8 @@ import { ProviderOptionsPanel } from './components/ProviderOptionsPanel';
 import { PathwayDetailModal } from './components/PathwayDetailModal';
 import { NetworkAuditView } from './components/NetworkAuditView';
 import { AgentDrawer } from './components/AgentDrawer';
+import LiveApiPanel from './triage/Track1';
+import AgentStage from './stage/AgentStage';
 
 export default function App() {
   const [bundle, setBundle] = useState<UiDataBundle | null>(null);
@@ -420,9 +422,13 @@ export default function App() {
                 existingDecision={activeDecision}
                 onApproveOption={handleApproveOption}
               />
+
+              <LiveApiPanel chain={activeCaseItem.chain} medicaid={prefs.requireMedicaid} spanish={prefs.requireBilingual} />
             </div>
           </div>
         ) : (
+          <div className="space-y-4">
+          <AgentStage />
           <NetworkAuditView
             stateData={stateData}
             onJumpToCase={(caseId) => {
@@ -430,6 +436,7 @@ export default function App() {
               setActiveTrack('track1');
             }}
           />
+          </div>
         )}
       </main>
 

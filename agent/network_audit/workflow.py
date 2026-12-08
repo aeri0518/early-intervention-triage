@@ -413,6 +413,9 @@ def screening_planner(ctx: Context, node_input: Any):
     asked = re.search(r"(\d+)\s+(?:mobile\s+)?(?:screening\s+)?days?\b", str(ctx.state.get("question", "")).lower())
     out = S.compare_screening(_b(), n_days=min(max(int(asked.group(1)), 1), 100) if asked else 5)
     ctx.state["screening"] = out
+    # Written by code, not the LLM brief writer, which invented figures for this route.
+    ctx.state["brief"] = (f"{out['summary']} {_screening_line(out)} The fix figures are simulated; "
+                          "provider and referral data are synthetic.")
     return out
 
 
@@ -504,8 +507,6 @@ def _brief_inputs(ctx: Context) -> str:
         parts.append(f"Replay: {st['replay']['summary']} {st['replay']['split_explanation']}")
     if st.get("working_well_summary"):
         parts.append(f"Working well: {st['working_well_summary']}")
-    if st.get("screening"):
-        parts.append(f"Screening plan: {st['screening']['summary']} {_screening_line(st['screening'])}")
     if st.get("pathway_brief"):
         parts.append(f"Traced paths: {st['pathway_brief']}")
     if st.get("travel_brief"):
@@ -539,8 +540,6 @@ def brief_writer(ctx: Context, node_input: Any):
         lines.append(st["replay"]["summary"] + " " + st["replay"]["split_explanation"])
     if st.get("working_well_summary"):
         lines.append(st["working_well_summary"])
-    if st.get("screening"):
-        lines.append(st["screening"]["summary"] + " " + _screening_line(st["screening"]))
     if st.get("pathway_brief"):
         lines.append(st["pathway_brief"])
     if st.get("travel_brief"):
@@ -638,7 +637,7 @@ def _gemini_nodes(model: Any = None) -> dict:
             f"{s.dataset}: agency 45-day rates (idea_part_c_agency_performance), provider waitlists and bilingual flags "
             "(pediatric_and_ei_provider_directory). Note that limited_english_rate is 0 in every tract and must not be used, "
             "and that NSCH rows are statewide strata. Reply in at most 5 sentences with numbers. "
-            f"Always pass project_id='{s.project}' to BigQuery tools; do not call list_dataset_ids or guess other projects."),
+            f"Always pass projectId='{s.project}' to every BigQuery tool call; do not call list_dataset_ids or guess other projects."),
     )
     proposer = LlmAgent(
         name="fix_proposer", model=model, output_schema=FixProposal,
@@ -722,7 +721,7 @@ def build_workflow(llm_mode: str | None = None, model: Any = None) -> Workflow:
         (gather, bottleneck_analyst),
         (bottleneck_analyst, {"FIX": proposer, "REPLAY": replay_builder, "WORKING": working_well_finder,
                               "SCREEN": screening_planner}),
-        (screening_planner, brief_prep),
+        (screening_planner, brief_assembler),
         (proposer, fix_simulator),
         (fix_simulator, {"RETRY": proposer, "DONE": equity_auditor}),
         (equity_auditor, approval_gate),
@@ -780,7 +779,7 @@ NODE_EDGES = [
     ["gather", "bottleneck_analyst", None],
     ["bottleneck_analyst", "fix_proposer", "FIX"], ["bottleneck_analyst", "replay_builder", "REPLAY"],
     ["bottleneck_analyst", "working_well_finder", "WORKING"],
-    ["bottleneck_analyst", "screening_planner", "SCREEN"], ["screening_planner", "brief_prep", None],
+    ["bottleneck_analyst", "screening_planner", "SCREEN"], ["screening_planner", "brief_assembler", None],
     ["fix_proposer", "fix_simulator", None],
     ["fix_simulator", "fix_proposer", "RETRY"], ["fix_simulator", "equity_auditor", "DONE"],
     ["equity_auditor", "approval_gate", None], ["approval_gate", "handoff_to_track1", None],

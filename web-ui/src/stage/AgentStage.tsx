@@ -12,7 +12,7 @@ const CHIPS = [
 const SYNTHETIC_FALLBACK = 'Provider, agency and referral rows are 100% synthetic.';
 
 /** Track 2 "Agents at work" screen. Mount with <AgentStage /> (no props required). */
-export const AgentStage: React.FC<{ defaultMode?: StageMode }> = ({ defaultMode = 'replay' }) => {
+export const AgentStage: React.FC<{ defaultMode?: StageMode }> = ({ defaultMode = 'live' }) => {
   const s = useStageRun(defaultMode);
   const [question, setQuestion] = useState(s.defaultQuestion);
   const [baseDraft, setBaseDraft] = useState(s.base);
