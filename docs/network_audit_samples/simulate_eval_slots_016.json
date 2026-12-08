@@ -1,0 +1,60 @@
+{
+  "summary": "Add evaluator slots at Eval hub 016: 0 of 7 late chains cleared, 158 child-days past day 45 removed.",
+  "fix_type": "eval_slots",
+  "fix_label": "Add evaluator slots",
+  "node_id": "SYN-PROV-NY-016",
+  "node_label": "Eval hub 016",
+  "affected_late_chains": 7,
+  "cleared": 0,
+  "child_days_over_before": 194.0,
+  "child_days_over_after": 36.0,
+  "child_days_removed": 158.0,
+  "on_time_share_before": 41.0,
+  "on_time_share_after": 41.0,
+  "estimated_days_after": {
+    "min": 49.0,
+    "max": 52.0
+  },
+  "verdict": "does_not_fix_clock",
+  "confounded": false,
+  "assumptions": [
+    "Hub evaluates instead of re-referring (no bounce hop); the fax handoffs into it stay."
+  ],
+  "chains": [
+    {
+      "chain_id": "CHAIN-NY-004",
+      "days_before": 72.0,
+      "days_after": 49.0
+    },
+    {
+      "chain_id": "CHAIN-NY-008",
+      "days_before": 70.0,
+      "days_after": 50.0
+    },
+    {
+      "chain_id": "CHAIN-NY-020",
+      "days_before": 71.0,
+      "days_after": 50.0
+    },
+    {
+      "chain_id": "CHAIN-NY-024",
+      "days_before": 72.0,
+      "days_after": 50.0
+    },
+    {
+      "chain_id": "CHAIN-NY-028",
+      "days_before": 76.0,
+      "days_after": 52.0
+    },
+    {
+      "chain_id": "CHAIN-NY-040",
+      "days_before": 77.0,
+      "days_after": 51.0
+    },
+    {
+      "chain_id": "CHAIN-NY-044",
+      "days_before": 71.0,
+      "days_after": 49.0
+    }
+  ]
+}

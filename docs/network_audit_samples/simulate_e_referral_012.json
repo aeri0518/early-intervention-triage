@@ -1,0 +1,60 @@
+{
+  "summary": "Switch to e-referral at Coordinator 012: 7 of 7 late chains cleared, 194 child-days past day 45 removed.",
+  "fix_type": "e_referral",
+  "fix_label": "Switch to e-referral",
+  "node_id": "SYN-PROV-NY-012",
+  "node_label": "Coordinator 012",
+  "affected_late_chains": 7,
+  "cleared": 7,
+  "child_days_over_before": 194.0,
+  "child_days_over_after": 0.0,
+  "child_days_removed": 194.0,
+  "on_time_share_before": 41.0,
+  "on_time_share_after": 57.0,
+  "estimated_days_after": {
+    "min": 40.0,
+    "max": 44.0
+  },
+  "verdict": "fund_first",
+  "confounded": false,
+  "assumptions": [
+    "Coordinator routes by e-referral to an eval hub (13.0 days, its own average), then hub to vendor (16.0 days); the clinic hop stays as logged."
+  ],
+  "chains": [
+    {
+      "chain_id": "CHAIN-NY-004",
+      "days_before": 72.0,
+      "days_after": 41.0
+    },
+    {
+      "chain_id": "CHAIN-NY-008",
+      "days_before": 70.0,
+      "days_after": 44.0
+    },
+    {
+      "chain_id": "CHAIN-NY-020",
+      "days_before": 71.0,
+      "days_after": 40.0
+    },
+    {
+      "chain_id": "CHAIN-NY-024",
+      "days_before": 72.0,
+      "days_after": 44.0
+    },
+    {
+      "chain_id": "CHAIN-NY-028",
+      "days_before": 76.0,
+      "days_after": 42.0
+    },
+    {
+      "chain_id": "CHAIN-NY-040",
+      "days_before": 77.0,
+      "days_after": 41.0
+    },
+    {
+      "chain_id": "CHAIN-NY-044",
+      "days_before": 71.0,
+      "days_after": 42.0
+    }
+  ]
+}

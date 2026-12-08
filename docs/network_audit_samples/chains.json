@@ -1,0 +1,125 @@
+{
+  "summary": "26 of 44 chains passed day 45; late chains ran 67 to 77 days.",
+  "total_chains": 44,
+  "late_chains": 26,
+  "on_time_share": 41.0,
+  "median_late_days": 71.0,
+  "by_hop_count": [
+    {
+      "n_hops": 2,
+      "chains": 9,
+      "late": 0,
+      "min_days": 17.0,
+      "max_days": 22.0,
+      "median_days": 19.0
+    },
+    {
+      "n_hops": 3,
+      "chains": 9,
+      "late": 0,
+      "min_days": 37.0,
+      "max_days": 42.0,
+      "median_days": 38.0
+    },
+    {
+      "n_hops": 4,
+      "chains": 26,
+      "late": 26,
+      "min_days": 67.0,
+      "max_days": 77.0,
+      "median_days": 71.0
+    }
+  ],
+  "chains": [
+    {
+      "chain_id": "CHAIN-NY-035",
+      "n_hops": 4,
+      "total_days": 77.0,
+      "fax_hops": 2,
+      "bounce_hops": 1,
+      "age_months": 20,
+      "concern": "Social-Communication / Autism Screen",
+      "tract": "36089491500",
+      "coordinator_id": "SYN-PROV-NY-011",
+      "route_labels": [
+        "Clinic 003",
+        "Coordinator 011",
+        "Eval hub 015",
+        "Vendor 025",
+        "Vendor 030"
+      ]
+    },
+    {
+      "chain_id": "CHAIN-NY-040",
+      "n_hops": 4,
+      "total_days": 77.0,
+      "fax_hops": 2,
+      "bounce_hops": 1,
+      "age_months": 25,
+      "concern": "Feeding & Sensory",
+      "tract": "36089491000",
+      "coordinator_id": "SYN-PROV-NY-012",
+      "route_labels": [
+        "Clinic 008",
+        "Coordinator 012",
+        "Eval hub 016",
+        "Vendor 025",
+        "Vendor 030"
+      ]
+    },
+    {
+      "chain_id": "CHAIN-NY-028",
+      "n_hops": 4,
+      "total_days": 76.0,
+      "fax_hops": 3,
+      "bounce_hops": 1,
+      "age_months": 13,
+      "concern": "Feeding & Sensory",
+      "tract": "36089492700",
+      "coordinator_id": "SYN-PROV-NY-012",
+      "route_labels": [
+        "Clinic 004",
+        "Coordinator 012",
+        "Eval hub 016",
+        "Eval hub 020",
+        "Vendor 028"
+      ]
+    },
+    {
+      "chain_id": "CHAIN-NY-029",
+      "n_hops": 4,
+      "total_days": 76.0,
+      "fax_hops": 3,
+      "bounce_hops": 1,
+      "age_months": 14,
+      "concern": "Expressive Speech/Language",
+      "tract": "36089490300",
+      "coordinator_id": "SYN-PROV-NY-009",
+      "route_labels": [
+        "Clinic 005",
+        "Coordinator 009",
+        "Eval hub 013",
+        "Eval hub 017",
+        "Vendor 029"
+      ]
+    },
+    {
+      "chain_id": "CHAIN-NY-019",
+      "n_hops": 4,
+      "total_days": 75.0,
+      "fax_hops": 3,
+      "bounce_hops": 1,
+      "age_months": 28,
+      "concern": "Social-Communication / Autism Screen",
+      "tract": "36025970800",
+      "coordinator_id": "SYN-PROV-NY-011",
+      "route_labels": [
+        "Clinic 003",
+        "Coordinator 011",
+        "Eval hub 015",
+        "Eval hub 019",
+        "Vendor 029"
+      ]
+    }
+  ]
+}

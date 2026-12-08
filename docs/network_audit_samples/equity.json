@@ -1,0 +1,36 @@
+{
+  "summary": "Late versus on-time tracts: poverty 21.8% vs 23.9%, no car 32.3% vs 38.7%. After the fix, 5 of 7 children face trips over 60 km.",
+  "baseline": {
+    "late": {
+      "chains": 26,
+      "poverty_rate": 21.8,
+      "no_vehicle_rate": 32.3,
+      "audit_black_share": 11.2,
+      "audit_hispanic_share": 26.5,
+      "audit_asian_share": 1.9,
+      "audit_indigenous_share": 0.4,
+      "audit_white_share": 58.2
+    },
+    "on_time": {
+      "chains": 18,
+      "poverty_rate": 23.9,
+      "no_vehicle_rate": 38.7,
+      "audit_black_share": 12.5,
+      "audit_hispanic_share": 31.4,
+      "audit_asian_share": 1.8,
+      "audit_indigenous_share": 0.5,
+      "audit_white_share": 52.6
+    }
+  },
+  "rule": "audit_* columns are joined after recommendations and never used to rank or route.",
+  "after_fix": {
+    "fix_type": "e_referral",
+    "node_id": "SYN-PROV-NY-012",
+    "new_eval_hub": "SYN-PROV-NY-020",
+    "children": 7,
+    "avg_km_to_eval": 165.0,
+    "over_60_km": 5,
+    "over_60_km_low_car_tract": 2,
+    "recommendation": "Offer tele-assessment or a mobile evaluation visit, plus transport support, for children with long trips."
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "status": "ok",
+  "backend": "local",
+  "llm_mode": "offline",
+  "model": "gemini-3.5-flash",
+  "state": "NY",
+  "dataset": "a4i_early_intervention",
+  "graph": "ReferralGraph",
+  "track1_connected": false
+}

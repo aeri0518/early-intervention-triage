@@ -1,0 +1,95 @@
+{
+  "summary": "6 findings need attention; 4 are working well.",
+  "generated_from": "44 referral chains",
+  "provenance": "Provider, agency and referral rows are 100% synthetic (SYN-PROV-*, SYN-PARTC-*). Census tract data is real ACS; NSCH screening rates are modeled at state level only.",
+  "cards": [
+    {
+      "id": "trend",
+      "tone": "attention",
+      "kicker": "Trend",
+      "title": "On-time chains went from 50% (2025Q1) to 38% (2025Q3)",
+      "detail": "2025Q1: 4 of 8; 2025Q2: 9 of 23; 2025Q3: 5 of 13. Small numbers, so read it as a signal.",
+      "prompt": "Why is our on-time share falling, and what should we fix first?",
+      "intent": "why"
+    },
+    {
+      "id": "hidden_hub",
+      "tone": "attention",
+      "kicker": "Hidden bounce hub",
+      "title": "Coordinator 012 waits 6 days, yet 7 of its 11 children finished past day 45",
+      "detail": "Own wait only 6 days, yet 7 of 9 children it routed hit a re-referral within two hops.",
+      "node_id": "SYN-PROV-NY-012",
+      "prompt": "Replay a late child routed by Coordinator 012 next to an on-time one.",
+      "intent": "replay"
+    },
+    {
+      "id": "two_fates",
+      "tone": "attention",
+      "kicker": "Same clinic, two fates",
+      "title": "In 8 clinics, e-referrals finished in 17 to 42 days; fax or voicemail took 67 to 77",
+      "detail": "The clinic is the same; the channel and the coordinator's next handoff differ.",
+      "prompt": "Replay a late child next to an on-time one from the same clinic.",
+      "intent": "replay"
+    },
+    {
+      "id": "families_lost",
+      "tone": "attention",
+      "kicker": "Families lost, not just late",
+      "title": "Late chains keep 38% of families through every handoff; on-time chains keep 81%",
+      "detail": "From each handoff's drop-off rate: about 16 of 26 late families are expected to drop out before services.",
+      "prompt": "Which fix would keep the most families in the system?",
+      "intent": "why"
+    },
+    {
+      "id": "funding_trap",
+      "tone": "attention",
+      "kicker": "Funding trap",
+      "title": "Extra or bilingual evaluator slots at Eval hub 016 clear 0 of 7 late cases",
+      "detail": "Chains would still take about 49 to 52 days, because the fax handoffs stay.",
+      "node_id": "SYN-PROV-NY-016",
+      "prompt": "Should we fund a bilingual evaluator at Eval hub 016?",
+      "intent": "precheck"
+    },
+    {
+      "id": "age_out",
+      "tone": "attention",
+      "kicker": "Age-out risk",
+      "title": "A 32-month-old reached an IFSP at about 34 months, leaving 2 months of Part C",
+      "detail": "CHAIN-NY-023. Hands to Track 1: flag children over 30 months in today's queue.",
+      "prompt": "Which fix protects toddlers closest to the 36-month cliff?",
+      "intent": "why"
+    },
+    {
+      "id": "eref_on_time",
+      "tone": "working",
+      "kicker": "Every e-referral on time",
+      "title": "18 of 18 e-referral chains finished in 17 to 42 days",
+      "prompt": "What's working in our network, and how do we copy it?",
+      "intent": "working_well"
+    },
+    {
+      "id": "fast_track",
+      "tone": "working",
+      "kicker": "Fast track",
+      "title": "9 direct coordinator-to-vendor handoffs took 17 to 22 days",
+      "prompt": "What's working in our network, and how do we copy it?",
+      "intent": "working_well"
+    },
+    {
+      "id": "capacity",
+      "tone": "working",
+      "kicker": "Room to reroute",
+      "title": "Fast hubs have about 120 open slots a month; rerouting all 26 late children needs 26",
+      "prompt": "Do our fast hubs have room if we reroute the late children?",
+      "intent": "working_well"
+    },
+    {
+      "id": "families_stay",
+      "tone": "working",
+      "kicker": "Families stay",
+      "title": "On-time routes keep 81% of families",
+      "prompt": "What's working in our network, and how do we copy it?",
+      "intent": "working_well"
+    }
+  ]
+}
