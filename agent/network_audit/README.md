@@ -73,3 +73,11 @@ pytest -q tests
 The Gemini note is kept only if every step date and the deadline appear unchanged in both languages;
 otherwise the template is used and `checks_failed` says why. Samples: `docs/network_audit_samples/`
 (`pathway*.json`, `travel*.json`, `caregiver_note*.json`, `compliant_routes.json`, `brief_document.md`).
+
+## Screening-day planner (Track 3)
+
+`screening.py` picks tracts for mobile screening days. Ask the agent "We have 5 screening days. Where
+should we go?" or call `GET /api/audit/screening?days=5&referrals_per_day=5`. A tract is `go`,
+`go_with_support` (far from the hub and few cars) or `fix_first`, shown today and with the routing hubs
+on e-referral. A tract is ready when at least `AUDIT_SCREEN_MIN_ON_TIME` (default 0.5) of its nearest
+clinic's logged referrals finished within 45 days. The after-fix figures are simulated.

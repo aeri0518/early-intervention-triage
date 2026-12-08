@@ -56,7 +56,12 @@ def _classify(b: Backend, fixed: list[str]) -> list[dict]:
         ok = route is not None and share.get(clinic, 0) >= min_share
         km = km_to(route["eval_hub_id"]) if route else None
         support = ok and km > get_settings().far_trip_km and r["no_vehicle_rate"] >= P.low_car_rate()
+        nearer = None
+        if support:  # the logged route is far: name a closer qualified hub to check capacity with
+            near = P.travel_check(b, r["census_tract_geoid"], route["eval_hub_id"])["nearer_qualified_hubs"]
+            nearer = near[0] if near else None
         rows.append({
+            "nearer_qualified_hub": nearer,
             "tract": r["census_tract_geoid"], "county": r["county_name"], "need_score": A._r(100 * need[i], 0),
             "children_under_5": int(r["children_under_5_count"]), "poverty_rate": A._r(100 * r["poverty_rate"]),
             "no_vehicle_rate": A._r(100 * r["no_vehicle_rate"]), "clinic_id": clinic,

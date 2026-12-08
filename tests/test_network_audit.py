@@ -250,6 +250,8 @@ def test_screening_question_runs_through_workflow():
             time.sleep(0.2)
         assert got["status"] == "completed", got
         res = got["result"]
-        assert len(res["screening"]["today"]["selected"]) == 3
+        # only 2 NY tracts qualify today, so a 3-day request places 2
+        assert len(res["screening"]["today"]["selected"]) == 2
+        assert len(res["screening"]["after_fix"]["selected"]) == 3
         assert "## Screening-day plan" in res["brief_document"]
         assert client.get("/api/audit/screening?days=2").status_code == 200

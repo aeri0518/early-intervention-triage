@@ -597,7 +597,7 @@ def assemble_brief(st: Any) -> str:
                 "| Tract | County | Status | Need | Route | Days |", "|---|---|---|---|---|---|"]
         out += [f"| {x['tract']} | {x['county']} | {x['status'].replace('_', ' ')} | {x['need_score']:g} | "
                 f"{x['route']} | {x['route_days']:g} |" for x in sc["today"]["selected"]]
-        out += [""] + sc["today"]["assumptions"] + [""]
+        out += [""] + [f"- {a}" for a in sc["today"]["assumptions"]] + [""]
     note = st.get("caregiver_note")
     if note:
         out += [f"## Caregiver action note ({note['source']})", "", "### English", "", note["note"]["english"], "",
