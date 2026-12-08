@@ -54,6 +54,7 @@ The competition brief warns that a single-hop lookup, flat SQL `JOIN`, or merely
 | [`05_active_intake_cohort.sql`](05_active_intake_cohort.sql) | `synthetic_active_intake_cohort`, `v_provider_available_slots` | Deterministic 100-child NY queue (55 standard, 20 tight-clock/aging-out 31–35m, 15 Alert #2 local-barrier, 10 Alert #1 clock-critical) + open slots per hub |
 | [`06_upgraded_graph_ml.sql`](06_upgraded_graph_ml.sql) | `care_nodes_ml_enriched`, `referral_handoffs_ml_enriched`, `ReferralGraphML` | Upgraded ML-enriched Property Graph + hardened `NODES(p)` routing query + `ANY SHORTEST` `TO_JSON(p)` visualization query |
 | [`07_equity_audit_and_nsch.sql`](07_equity_audit_and_nsch.sql) | `v_nsch_statewide_ny`, `v_equity_audit_baseline` | 1-row statewide NSCH view (prevents 6x fan-out) + post-output Equity Audit baseline |
+| [`08_counterfactual_and_verify.sql`](08_counterfactual_and_verify.sql) | `v_counterfactual_hub_fix` | `GRAPH_TABLE` view exposing bounce-hub counterfactual savings + full BigQuery asset healthcheck |
 
 ---
 
