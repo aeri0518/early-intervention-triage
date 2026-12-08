@@ -14,7 +14,7 @@ function reducer(s: StageState, a: Act): StageState {
   return a.kind === 'reset' ? initialState(a.wf) : reduce(s, a.ev, a.wf);
 }
 
-export function useStageRun(initialMode: StageMode = 'replay') {
+export function useStageRun(initialMode: StageMode = 'live') {
   const [mode, setMode] = useState<StageMode>(initialMode);
   const [base, setBase] = useState(DEFAULT_BASE);
   const [workflow, setWorkflow] = useState<Workflow>(DEFAULT_WORKFLOW);
