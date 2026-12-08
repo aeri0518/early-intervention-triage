@@ -1,0 +1,140 @@
+[
+  {
+    "_mock": true,
+    "id": "mock0001",
+    "invocationId": "e-mock-0000-0000-0000-000000000001",
+    "author": "triage_agent",
+    "timestamp": 1796731201.7,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "id": "adk-mock-call-0001",
+            "name": "bigquery_execute_sql",
+            "args": {
+              "query": "SELECT provider_id, median_internal_wait_days, active_waitlist_count\nFROM `a4i_early_intervention.care_nodes`  -- table name assumed, not verified\nWHERE node_role = 'Multidisciplinary_Eval_Hub'\n  AND accepts_medicaid AND bilingual_services_listed AND part_c_vendor_enrolled\n  AND SUBSTR(provider_id, 1, 12) = 'SYN-PROV-MS-'\nORDER BY median_internal_wait_days, provider_id"
+            }
+          }
+        }
+      ]
+    },
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {}
+    },
+    "partial": false,
+    "_mock_notes": "Tool name is the NEUTRAL placeholder 'bigquery_execute_sql'. R3 verified that an MCP tool takes the MCP server's tool name (plus optional tool_name_prefix); the hosted BigQuery MCP tool name 'execute_sql' is only medium confidence and no prefix has been chosen. Replace with a real dump (R3 row 1.6). Table name is assumed."
+  },
+  {
+    "_mock": true,
+    "id": "mock0002",
+    "invocationId": "e-mock-0000-0000-0000-000000000001",
+    "author": "triage_agent",
+    "timestamp": 1796731203.4,
+    "content": {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "id": "adk-mock-call-0001",
+            "name": "bigquery_execute_sql",
+            "response": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "[{\"provider_id\": \"SYN-PROV-MS-019\", \"median_internal_wait_days\": 7, \"active_waitlist_count\": 9}, {\"provider_id\": \"SYN-PROV-MS-017\", \"median_internal_wait_days\": 9, \"active_waitlist_count\": 12}, {\"provider_id\": \"SYN-PROV-MS-020\", \"median_internal_wait_days\": 9, \"active_waitlist_count\": 12}, {\"provider_id\": \"SYN-PROV-MS-018\", \"median_internal_wait_days\": 11, \"active_waitlist_count\": 15}, {\"provider_id\": \"SYN-PROV-MS-013\", \"median_internal_wait_days\": 24, \"active_waitlist_count\": 54}, {\"provider_id\": \"SYN-PROV-MS-015\", \"median_internal_wait_days\": 34, \"active_waitlist_count\": 72}]"
+                }
+              ],
+              "structuredContent": {
+                "rows": [
+                  {
+                    "provider_id": "SYN-PROV-MS-019",
+                    "median_internal_wait_days": 7,
+                    "active_waitlist_count": 9
+                  },
+                  {
+                    "provider_id": "SYN-PROV-MS-017",
+                    "median_internal_wait_days": 9,
+                    "active_waitlist_count": 12
+                  },
+                  {
+                    "provider_id": "SYN-PROV-MS-020",
+                    "median_internal_wait_days": 9,
+                    "active_waitlist_count": 12
+                  },
+                  {
+                    "provider_id": "SYN-PROV-MS-018",
+                    "median_internal_wait_days": 11,
+                    "active_waitlist_count": 15
+                  },
+                  {
+                    "provider_id": "SYN-PROV-MS-013",
+                    "median_internal_wait_days": 24,
+                    "active_waitlist_count": 54
+                  },
+                  {
+                    "provider_id": "SYN-PROV-MS-015",
+                    "median_internal_wait_days": 34,
+                    "active_waitlist_count": 72
+                  }
+                ]
+              },
+              "isError": false
+            }
+          }
+        }
+      ]
+    },
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {}
+    },
+    "partial": false,
+    "_mock_notes": "Response uses the dumped MCP CallToolResult shape (content[], structuredContent, isError) per R3 row 1.8; which of content or structuredContent carries rows in the real server is NOT verified. Values are real MS hub values from the bundle (6 bilingual + Medicaid eval hubs), not a BigQuery result."
+  },
+  {
+    "_mock": true,
+    "id": "mock0003",
+    "invocationId": "e-mock-0000-0000-0000-000000000001",
+    "author": "triage_agent",
+    "timestamp": 1796731205.1,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "id": "adk-mock-call-0002",
+            "name": "trace_referral_chains_gql",
+            "args": {
+              "state_code": "MS",
+              "min_hops": 2,
+              "max_hops": 4,
+              "ceiling_days": 45,
+              "min_total_hops_reported": 3,
+              "limit": 5
+            }
+          }
+        }
+      ]
+    },
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {}
+    },
+    "partial": false
+  },
+  {
+    "_mock": true,
+    "id": "mock-err-0004",
+    "invocationId": "e-mock-0000-0000-0000-000000000001",
+    "author": "triage_agent",
+    "timestamp": 1796731206.1,
+    "errorCode": "MOCK_TOOL_TIMEOUT",
+    "errorMessage": "mock: custom GQL tool timed out (error-path test file, not a real failure)",
+    "partial": false
+  }
+]
