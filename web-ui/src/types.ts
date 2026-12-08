@@ -240,13 +240,15 @@ export type TransportMode = 'public_transit' | 'walk' | 'tele_home_ei' | 'drive'
 export interface MapsRouteMetric {
   distanceKm: number;
   driveMinutes: number;
-  walkMinutes: number | null; // null if > 12 km
+  walkMinutes: number | null; // null if > 10 km
   transitAvailable: boolean;
   transitMinutes: number | null;
   transitModeLabel: string; // e.g., "MTA Bus / Subway" vs "Rural County Transit (Limited)"
   recommendedMode: TransportMode;
   recommendedModeLabel: string;
   whyNotDriving: string;
+  driveSource: 'google_maps_mcp' | 'haversine_estimate';
+  walkSource: 'google_maps_mcp' | 'haversine_estimate';
   source: 'google_maps_mcp' | 'haversine_estimate';
   transitNote: string;
 }
@@ -337,6 +339,9 @@ export interface QuickestFixRecommendation {
   whatIsImperfect: string;
   agentSolutionSummary: string;
   quickestAccessDays: number;
+  isAssumedTargetDays?: boolean;
+  exceeds45ByDays?: number;
+  hasAssumptions?: boolean;
   delayCutDays: number;
   recommendedTransportMode: TransportMode;
   recommendedTransportLabel: string;
@@ -352,6 +357,7 @@ export interface MatchingResult {
     nonBilingualExcluded: number;
     notPartCEnrolledExcluded: number;
     over45dExcluded: number;
+    teleOffHiddenExcluded?: number;
   };
 }
 

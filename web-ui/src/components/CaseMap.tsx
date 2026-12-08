@@ -375,9 +375,14 @@ export const CaseMap: React.FC<CaseMapProps> = ({
             <div className="flex flex-wrap items-center gap-2.5 text-xs">
               <span className="inline-flex items-center gap-1 rounded-md bg-indigo-100 px-2 py-0.5 text-[11px] font-bold text-indigo-800">
                 <Navigation className="h-3 w-3" />
-                {selectedOption.evalTravel.source === 'google_maps_mcp'
+                {selectedOption.evalTravel.driveSource === 'google_maps_mcp' &&
+                selectedOption.evalTravel.walkSource === 'google_maps_mcp'
                   ? 'Maps MCP Verified (DRIVE/WALK)'
-                  : 'Estimate (not from Maps MCP)'}
+                  : selectedOption.evalTravel.driveSource === 'google_maps_mcp'
+                    ? 'Maps MCP Verified (DRIVE only)'
+                    : selectedOption.evalTravel.walkSource === 'google_maps_mcp'
+                      ? 'Maps MCP Verified (WALK only)'
+                      : 'Estimate (not from Maps MCP)'}
               </span>
 
               <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-900">
@@ -445,7 +450,15 @@ export const CaseMap: React.FC<CaseMapProps> = ({
                   ? 'Driving Not Recommended:'
                   : 'Access Guidance:'}
               </strong>{' '}
-              {selectedOption.evalTravel.whyNotDriving}
+              {selectedOption.evalTravel.whyNotDriving}{' '}
+              {selectedOption.evalTravel.whyNotDriving.includes('Medicaid non-emergency transportation') && (
+                <span
+                  title="Not in the dataset; coordinator must confirm with the lead agency."
+                  className="inline-flex items-center rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-slate-600 cursor-help"
+                >
+                  Assumption
+                </span>
+              )}
             </span>
           </div>
         </div>

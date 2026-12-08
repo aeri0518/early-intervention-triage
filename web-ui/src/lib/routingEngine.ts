@@ -67,27 +67,29 @@ export function estimateTravelMetric(
   straightKm: number,
   countyName: string,
   noVehiclePct: number,
-  liveOverride?: { distanceKm?: number; driveMinutes?: number; walkMinutes?: number }
+  liveOverride?: { distanceKm?: number; driveMinutes?: number; walkMinutes?: number },
+  teleAssessmentOk: boolean = true
 ): MapsRouteMetric {
   const isUrban = countyName.toLowerCase().includes('bronx');
   const roadFactor = isUrban ? TRANSPORT_ASSUMPTIONS.urbanRoadFactor : TRANSPORT_ASSUMPTIONS.ruralRoadFactor;
-  const roadKm =
-    liveOverride?.distanceKm !== undefined
-      ? Math.round(liveOverride.distanceKm * 10) / 10
-      : Math.round(straightKm * roadFactor * 10) / 10;
+  const hasLiveDist = typeof liveOverride?.distanceKm === 'number' && Number.isFinite(liveOverride.distanceKm);
+  const hasLiveDrive = typeof liveOverride?.driveMinutes === 'number' && Number.isFinite(liveOverride.driveMinutes);
+  const hasLiveWalk = typeof liveOverride?.walkMinutes === 'number' && Number.isFinite(liveOverride.walkMinutes);
+
+  const roadKm = hasLiveDist
+    ? Math.round(liveOverride!.distanceKm! * 10) / 10
+    : Math.round(straightKm * roadFactor * 10) / 10;
 
   const avgDriveSpeedKmh = isUrban ? TRANSPORT_ASSUMPTIONS.urbanDriveKmh : TRANSPORT_ASSUMPTIONS.ruralDriveKmh;
-  const driveMinutes =
-    liveOverride?.driveMinutes !== undefined
-      ? Math.round(liveOverride.driveMinutes)
-      : Math.max(4, Math.round((roadKm / avgDriveSpeedKmh) * 60));
+  const driveMinutes = hasLiveDrive
+    ? Math.round(liveOverride!.driveMinutes!)
+    : Math.max(4, Math.round((roadKm / avgDriveSpeedKmh) * 60));
 
-  const walkMinutes =
-    liveOverride?.walkMinutes !== undefined
-      ? Math.round(liveOverride.walkMinutes)
-      : roadKm <= TRANSPORT_ASSUMPTIONS.walkMaxKm
-        ? Math.max(3, Math.round((roadKm / TRANSPORT_ASSUMPTIONS.walkKmh) * 60))
-        : null;
+  const walkMinutes = hasLiveWalk
+    ? Math.round(liveOverride!.walkMinutes!)
+    : roadKm <= TRANSPORT_ASSUMPTIONS.walkMaxKm
+      ? Math.max(3, Math.round((roadKm / TRANSPORT_ASSUMPTIONS.walkKmh) * 60))
+      : null;
 
   // Public Transit local estimate (never from Maps MCP):
   // - Bronx: viable up to 28 km
@@ -124,24 +126,45 @@ export function estimateTravelMetric(
     whyNotDriving = `Only ${roadKm} km away (${walkMinutes} min walk) — walking avoids parking/car barriers for families (${noVehiclePct}% zero-vehicle tract).`;
   } else if (isUrban && transitAvailable && transitMinutes !== null && (noVehiclePct >= 25 || roadKm <= 15)) {
     recommendedMode = 'public_transit';
-    recommendedModeLabel = `Public Transit · ${transitModeLabel} (~${transitMinutes} min)`;
-    whyNotDriving = `Driving is not ideal here: ${noVehiclePct}% of households in this Bronx tract have no vehicle, plus urban traffic/parking friction — MTA Public Transit (~${transitMinutes} min) is more reliable.`;
+    recommendedModeLabel = `Public Transit · ${transitModeLabel} (~${transitMinutes} min, Estimate (not from Maps MCP))`;
+    whyNotDriving = `Driving is not ideal here: ${noVehiclePct}% of households in this Bronx tract have no vehicle, plus urban traffic/parking friction — MTA Public Transit (~${transitMinutes} min, Estimate (not from Maps MCP)) is more practical; ask whether Medicaid non-emergency transportation applies (confirm with the state program).`;
   } else if ((noVehiclePct >= 15 && roadKm > 15) || roadKm > 35) {
-    recommendedMode = 'tele_home_ei';
-    recommendedModeLabel = 'Tele-Assessment / Home-Based EI (0 min travel)';
-    whyNotDriving = `Driving ${roadKm} km (~${driveMinutes} min each way) is a major drop-off risk${
-      noVehiclePct >= 15 ? ` with ${noVehiclePct}% zero-vehicle households` : ' in rural terrain'
-    } and ${transitAvailable ? 'rural bus headways are sparse' : 'no direct public transit exists'} — Tele-Assessment or Home-Based EI removes travel delay completely.`;
+    if (teleAssessmentOk) {
+      recommendedMode = 'tele_home_ei';
+      recommendedModeLabel = 'Tele-Assessment / Home-Based EI (0 min travel)';
+      whyNotDriving = `Driving ${roadKm} km (~${driveMinutes} min each way) is a major drop-off risk${
+        noVehiclePct >= 15 ? ` with ${noVehiclePct}% zero-vehicle households` : ' in rural terrain'
+      } and ${transitAvailable ? 'rural bus headways are sparse' : 'no direct public transit exists'} — Tele-Assessment or Home-Based EI removes travel delay completely.`;
+    } else if (transitAvailable && transitMinutes !== null) {
+      recommendedMode = 'public_transit';
+      recommendedModeLabel = 'Long trip: family transport needed';
+      whyNotDriving = `Tele-Eval is turned off: long trip (${roadKm} km; ~${transitMinutes} min ${transitModeLabel}, Estimate (not from Maps MCP)) — ask whether Medicaid non-emergency transportation applies (confirm with the state program).`;
+    } else {
+      recommendedMode = 'drive';
+      recommendedModeLabel = 'Long trip: family transport needed';
+      whyNotDriving = `Tele-Eval is turned off and no direct public transit covers ${roadKm} km (~${driveMinutes} min drive each way) — ask whether Medicaid non-emergency transportation applies (confirm with the state program).`;
+    }
   } else if (transitAvailable && transitMinutes !== null && noVehiclePct >= 20) {
     recommendedMode = 'public_transit';
-    recommendedModeLabel = `Public Transit · ${transitModeLabel} (~${transitMinutes} min)`;
-    whyNotDriving = `High zero-vehicle rate (${noVehiclePct}%) makes driving unreliable — coordinate ${transitModeLabel} or Medicaid transit voucher (~${transitMinutes} min).`;
+    recommendedModeLabel = `Public Transit · ${transitModeLabel} (~${transitMinutes} min, Estimate (not from Maps MCP))`;
+    whyNotDriving = `High zero-vehicle rate (${noVehiclePct}%) makes driving unreliable — coordinate ${transitModeLabel} (~${transitMinutes} min, Estimate (not from Maps MCP)) or ask whether Medicaid non-emergency transportation applies (confirm with the state program).`;
   }
 
   let transitNote = whyNotDriving;
   if (recommendedMode === 'tele_home_ei' && isUrban) {
     transitNote = `Far cross-county evaluation hub (${roadKm} km) — switch to Tele-Assessment or Home-Based EI rather than forcing a long transit/car trip.`;
   }
+
+  const driveSource: 'google_maps_mcp' | 'haversine_estimate' = hasLiveDrive
+    ? 'google_maps_mcp'
+    : 'haversine_estimate';
+  const walkSource: 'google_maps_mcp' | 'haversine_estimate' = hasLiveWalk
+    ? 'google_maps_mcp'
+    : 'haversine_estimate';
+  const source: 'google_maps_mcp' | 'haversine_estimate' =
+    driveSource === 'google_maps_mcp' && walkSource === 'google_maps_mcp'
+      ? 'google_maps_mcp'
+      : 'haversine_estimate';
 
   return {
     distanceKm: roadKm,
@@ -153,7 +176,9 @@ export function estimateTravelMetric(
     recommendedMode,
     recommendedModeLabel,
     whyNotDriving,
-    source: liveOverride?.driveMinutes !== undefined ? 'google_maps_mcp' : 'haversine_estimate',
+    driveSource,
+    walkSource,
+    source,
     transitNote,
   };
 }
@@ -261,23 +286,36 @@ function buildOptionObject(params: {
   const evalOverride =
     liveMapsOverride && liveMapsOverride.providerId === ev.provider_id ? liveMapsOverride : undefined;
 
+  // Check whether unmodified travel would have needed Tele-Eval (long car trip) before applying teleAssessmentOk
+  const rawEvalCheck = estimateTravelMetric(
+    evalStraightKm,
+    chain.county_name,
+    chain.tract_no_vehicle_pct,
+    evalOverride,
+    true
+  );
   const evalTravel = estimateTravelMetric(
     evalStraightKm,
     chain.county_name,
     chain.tract_no_vehicle_pct,
-    evalOverride
+    evalOverride,
+    prefs.teleAssessmentOk
   );
   const vendorTravel = estimateTravelMetric(
     vendorStraightKm,
     chain.county_name,
-    chain.tract_no_vehicle_pct
+    chain.tract_no_vehicle_pct,
+    undefined,
+    prefs.teleAssessmentOk
   );
 
   const maxFamilyKm = Math.round(Math.max(evalTravel.distanceKm, vendorTravel.distanceKm) * 10) / 10;
+  // zeroVehicleGuardrail is true ONLY when a long car trip exists without viable walk/public_transit
   const zeroVehicleGuardrail =
-    evalTravel.recommendedMode === 'tele_home_ei' ||
-    (chain.tract_no_vehicle_pct >= 15 && maxFamilyKm > 15) ||
-    maxFamilyKm > 35;
+    rawEvalCheck.recommendedMode === 'tele_home_ei' ||
+    (evalTravel.recommendedMode !== 'walk' &&
+      evalTravel.recommendedMode !== 'public_transit' &&
+      ((chain.tract_no_vehicle_pct >= 15 && maxFamilyKm > 15) || maxFamilyKm > 35));
 
   const avoidsFax = !faxEdgeSet.has(`${co.provider_id}->${ev.provider_id}`);
 
@@ -359,7 +397,7 @@ function buildOptionObject(params: {
       detail:
         totalDays <= 45
           ? `Delivered ${45 - totalDays} days ahead of the 45-day IDEA Part C statutory ceiling.`
-          : `Exceeds 45d by ${totalDays - 45}d — requires supervisor expedite override.`,
+          : `Exceeds 45 days by ${totalDays - 45} — Supervisor Expedite Override (assumption: confirm with lead agency).`,
     },
   ];
 
@@ -393,7 +431,7 @@ function buildOptionObject(params: {
       ? `Accessible by Day ${totalDays} (${addDaysFormatted(chain.referral_date, totalDays)}) — ${
           45 - totalDays
         }d under the 45-day federal limit${daysSavedVsCurrent > 0 ? `, cutting ${daysSavedVsCurrent}d of delay` : ''}.`
-      : `Quickest available fallback (${totalDays}d) — saves ${Math.max(0, daysSavedVsCurrent)}d vs current chain; needs expedite override.`
+      : `Quickest available fallback (${totalDays}d; Exceeds 45 days by ${totalDays - 45}) — saves ${Math.max(0, daysSavedVsCurrent)}d vs current chain; Supervisor Expedite Override (assumption).`
   );
   whyRecommended.push(`Best Access Mode: ${evalTravel.recommendedModeLabel} (${evalTravel.whyNotDriving})`);
   if (ev.accepts_medicaid && vn.accepts_medicaid && co.accepts_medicaid) {
@@ -402,7 +440,9 @@ function buildOptionObject(params: {
   if (ev.bilingual_services_listed && vn.bilingual_services_listed) {
     whyRecommended.push('Certified bilingual specialists at both Eval Hub & Therapy Vendor.');
   } else if (bridgeTag) {
-    whyRecommended.push(`Imperfect-match bridge applied: ${bridgeTag} (+${bridgeDelayDays}d buffer included in timeline).`);
+    whyRecommended.push(
+      `Imperfect-match bridge applied: ${bridgeTag}${bridgeDelayDays > 0 ? ` (+${bridgeDelayDays}d assumption buffer included in timeline)` : ' (assumption)'}.`
+    );
   }
   if (avoidsFax) {
     whyRecommended.push('Bypasses historically bouncing paper-fax links via direct electronic portal.');
@@ -416,7 +456,9 @@ function buildOptionObject(params: {
   } else if (evalTravel.recommendedMode === 'walk') {
     tradeoffNote = `Walkable neighborhood access (${evalTravel.walkMinutes} min walk) — zero transportation barrier.`;
   } else if (zeroVehicleGuardrail) {
-    tradeoffNote = 'Fastest ≤45d clinical slot, paired with Tele-Assessment / Home-Based EI to bypass long distance.';
+    tradeoffNote = prefs.teleAssessmentOk
+      ? 'Fastest ≤45d clinical slot, paired with Tele-Assessment / Home-Based EI to bypass long distance.'
+      : 'Long trip: family transport needed (Tele-Eval turned off).';
   } else if (totalDays <= 21) {
     tradeoffNote = 'Fastest clinical turnaround — ideal for children approaching the 36-month aging-out cliff.';
   }
@@ -435,7 +477,7 @@ function buildOptionObject(params: {
     evalTravel,
     vendorTravel,
     zeroVehicleGuardrail,
-    teleAssessmentRecommended: zeroVehicleGuardrail,
+    teleAssessmentRecommended: zeroVehicleGuardrail && prefs.teleAssessmentOk,
     avoidsHistoricalFaxBounce: avoidsFax,
     medicaidVerified: co.accepts_medicaid && ev.accepts_medicaid && vn.accepts_medicaid,
     bilingualVerified: ev.bilingual_services_listed && vn.bilingual_services_listed,
@@ -547,6 +589,7 @@ export function matchProviderPathways(
   );
 
   let over45dExcluded = 0;
+  let teleOffHiddenExcluded = 0;
   const rawOptions: Omit<CandidatePathwayOption, 'rank' | 'badge'>[] = [];
 
   for (const cl of candClinics) {
@@ -563,20 +606,26 @@ export function matchProviderPathways(
             continue;
           }
 
-          rawOptions.push(
-            buildOptionObject({
-              chain,
-              cl,
-              co,
-              ev,
-              vn,
-              prefs,
-              faxEdgeSet,
-              bridgeDelayDays: 0,
-              isFallbackBridge: false,
-              liveMapsOverride,
-            })
-          );
+          const candidateOption = buildOptionObject({
+            chain,
+            cl,
+            co,
+            ev,
+            vn,
+            prefs,
+            faxEdgeSet,
+            bridgeDelayDays: 0,
+            isFallbackBridge: false,
+            liveMapsOverride,
+          });
+
+          // When coordinator disables Tele-Eval, hide only routes that needed long car travel (never hide Bronx MTA transit/walk)
+          if (!prefs.teleAssessmentOk && candidateOption.zeroVehicleGuardrail) {
+            teleOffHiddenExcluded++;
+            continue;
+          }
+
+          rawOptions.push(candidateOption);
         }
       }
     }
@@ -632,6 +681,18 @@ export function matchProviderPathways(
       for (const vn of fallbackVendors) {
         const needsInterpreter =
           prefs.requireBilingual && (!ev.bilingual_services_listed || !vn.bilingual_services_listed);
+        const bridgeDelay = needsInterpreter ? 2 : 0;
+        const candTotalDays =
+          Math.max(4, eligibleCoords[0].median_internal_wait_days) +
+          Math.max(8, ev.median_internal_wait_days) +
+          bridgeDelay +
+          Math.max(5, vn.median_internal_wait_days);
+        const computedBridgeTag = needsInterpreter
+          ? 'Certified Medical Interpreter Bridge (+2d)'
+          : candTotalDays > 45
+            ? 'Supervisor Expedite Override'
+            : 'Fallback route (filters relaxed)';
+
         fallbackCandidates.push(
           buildOptionObject({
             chain,
@@ -641,11 +702,9 @@ export function matchProviderPathways(
             vn,
             prefs,
             faxEdgeSet,
-            bridgeDelayDays: needsInterpreter ? 2 : 0,
+            bridgeDelayDays: bridgeDelay,
             isFallbackBridge: true,
-            bridgeTag: needsInterpreter
-              ? 'Certified Medical Interpreter Bridge (+2d)'
-              : 'Supervisor Expedite Override',
+            bridgeTag: computedBridgeTag,
             liveMapsOverride,
           })
         );
@@ -671,14 +730,23 @@ export function matchProviderPathways(
       status: 'fallback_bridge_fix',
       headline: 'No automated route found — Escalate to Regional Part C Lead Agency',
       whatIsImperfect: 'No enrolled Medicaid providers available under current filters.',
-      agentSolutionSummary: 'Request emergency out-of-network single-case agreement (SCA) with home-based evaluation.',
+      agentSolutionSummary: prefs.teleAssessmentOk
+        ? 'Request emergency out-of-network Single-Case Agreement (SCA) with home-based evaluation (target ~30 days (assumption)).'
+        : 'Request emergency out-of-network Single-Case Agreement (SCA) (target ~30 days (assumption); Long trip: family transport needed).',
       quickestAccessDays: 30,
+      isAssumedTargetDays: true,
+      exceeds45ByDays: 0,
+      hasAssumptions: true,
       delayCutDays: Math.max(0, chain.total_wait_days - 30),
-      recommendedTransportMode: 'tele_home_ei',
-      recommendedTransportLabel: 'Home-Based Emergency EI',
+      recommendedTransportMode: prefs.teleAssessmentOk ? 'tele_home_ei' : 'drive',
+      recommendedTransportLabel: prefs.teleAssessmentOk
+        ? 'Home-Based Emergency EI'
+        : 'Long trip: family transport needed',
       actionSteps: [
-        'Trigger Regional Part C Supervisor Single-Case Agreement (SCA).',
-        'Dispatch mobile evaluator to family home tract.',
+        'Trigger Regional Part C Supervisor Single-Case Agreement (SCA) (assumption).',
+        prefs.teleAssessmentOk
+          ? 'Dispatch mobile evaluator to family home tract (target ~30 days (assumption)).'
+          : 'Coordinate family travel or ask whether Medicaid non-emergency transportation applies (confirm with the state program) (target ~30 days (assumption)).',
       ],
       targetOption: null,
     };
@@ -689,6 +757,9 @@ export function matchProviderPathways(
       !best.avoidsHistoricalFaxBounce ||
       best.totalExpectedDays > 45;
 
+    const overBy = Math.max(0, best.totalExpectedDays - 45);
+    const usesTransportAssumption = best.evalTravel.whyNotDriving.includes('Medicaid non-emergency transportation');
+
     if (!hasImperfection) {
       quickestFix = {
         status: 'perfect_match',
@@ -698,6 +769,9 @@ export function matchProviderPathways(
           best.evalHub.name
         )} (${best.evalTravel.recommendedModeLabel}). Cuts ${Math.max(0, best.daysSavedVsCurrent)}d off the historical wait.`,
         quickestAccessDays: best.totalExpectedDays,
+        isAssumedTargetDays: false,
+        exceeds45ByDays: 0,
+        hasAssumptions: usesTransportAssumption,
         delayCutDays: Math.max(0, best.daysSavedVsCurrent),
         recommendedTransportMode: best.evalTravel.recommendedMode,
         recommendedTransportLabel: best.evalTravel.recommendedModeLabel,
@@ -716,7 +790,10 @@ export function matchProviderPathways(
         );
       }
       if (best.isFallbackBridge && best.bridgeTag) {
-        imperfectReasons.push(`Strict filters yielded 0 perfect slots — bridged via ${best.bridgeTag}`);
+        imperfectReasons.push(`Strict filters yielded 0 in-person matches — bridged via ${best.bridgeTag}`);
+      }
+      if (overBy > 0) {
+        imperfectReasons.push(`Exceeds 45 days by ${overBy}`);
       }
       if (!best.avoidsHistoricalFaxBounce) {
         imperfectReasons.push('Coordinator→Eval link previously used paper_fax (override to e-portal required)');
@@ -724,29 +801,40 @@ export function matchProviderPathways(
 
       quickestFix = {
         status: best.isFallbackBridge ? 'fallback_bridge_fix' : 'imperfect_quickest_fix',
-        headline: `No Perfect In-Person Match — Quickest Fix Clears 45d Clock in ${best.totalExpectedDays}d`,
+        headline:
+          overBy > 0
+            ? `No ≤45d Match Under Filters — Quickest Fallback Takes ${best.totalExpectedDays}d (Exceeds 45 days by ${overBy})`
+            : `No Perfect In-Person Match — Quickest Fix Clears 45d Clock in ${best.totalExpectedDays}d`,
         whatIsImperfect: imperfectReasons.join(' · ') + '.',
-        agentSolutionSummary: best.zeroVehicleGuardrail
-          ? `Do NOT force a ${best.evalTravel.driveMinutes}-min car trip. Book ${cleanOrgName(
-              best.evalHub.name
-            )} electronically for Day ${best.timeline[2].dayOffset} using Tele-Assessment or Home-Based EI dispatch (0 min family travel), cutting ${Math.max(
-              0,
-              best.daysSavedVsCurrent
-            )}d of delay.`
-          : `Use ${cleanOrgName(best.evalHub.name)} with ${best.bridgeTag ?? 'direct e-portal override'} to hit Day ${
-              best.totalExpectedDays
-            } access (${best.evalTravel.recommendedModeLabel}).`,
+        agentSolutionSummary:
+          best.zeroVehicleGuardrail && prefs.teleAssessmentOk
+            ? `Do NOT force a ${best.evalTravel.driveMinutes}-min car trip. Book ${cleanOrgName(
+                best.evalHub.name
+              )} electronically for Day ${best.timeline[2].dayOffset} using Tele-Assessment or Home-Based EI dispatch (0 min family travel), cutting ${Math.max(
+                0,
+                best.daysSavedVsCurrent
+              )}d of delay.`
+            : `Use ${cleanOrgName(best.evalHub.name)} with ${best.bridgeTag ?? 'direct e-portal override'} to hit Day ${
+                best.totalExpectedDays
+              } access (${
+                overBy > 0 ? `Exceeds 45 days by ${overBy}` : `${45 - best.totalExpectedDays}d under 45-day mandate`
+              }; ask whether Medicaid non-emergency transportation applies (confirm with the state program)).`,
         quickestAccessDays: best.totalExpectedDays,
+        isAssumedTargetDays: false,
+        exceeds45ByDays: overBy,
+        hasAssumptions: Boolean(best.isFallbackBridge || overBy > 0 || usesTransportAssumption),
         delayCutDays: Math.max(0, best.daysSavedVsCurrent),
         recommendedTransportMode: best.evalTravel.recommendedMode,
         recommendedTransportLabel: best.evalTravel.recommendedModeLabel,
         actionSteps: [
           `Override paper_fax: transmit digital Part C packet to ${best.coordinator.provider_id} today (${best.timeline[0].calendarDate}).`,
-          best.zeroVehicleGuardrail
+          best.zeroVehicleGuardrail && prefs.teleAssessmentOk
             ? `Check "Tele-Assessment / Home-Based EI" on referral order for ${best.evalHub.provider_id} so family avoids ${best.evalTravel.distanceKm} km travel.`
-            : `Arrange ${best.evalTravel.recommendedModeLabel} access to ${best.evalHub.provider_id} by ${best.timeline[2].calendarDate}.`,
+            : `Arrange access to ${best.evalHub.provider_id} by ${best.timeline[2].calendarDate}; ask whether Medicaid non-emergency transportation applies (confirm with the state program).`,
           `Confirm Medicaid + bilingual therapy start at ${best.therapyVendor.provider_id} by ${best.timeline[3].calendarDate} (${
-            best.headroomUnder45d >= 0 ? `${best.headroomUnder45d}d under 45d ceiling` : 'supervisor expedite'
+            best.headroomUnder45d >= 0
+              ? `${best.headroomUnder45d}d under 45d ceiling`
+              : `Exceeds 45 days by ${overBy} — Supervisor Expedite Override`
           }).`,
         ],
         targetOption: best,
@@ -762,6 +850,7 @@ export function matchProviderPathways(
       nonBilingualExcluded,
       notPartCEnrolledExcluded,
       over45dExcluded,
+      teleOffHiddenExcluded,
     },
   };
 }
@@ -775,6 +864,7 @@ export function generateCaregiverNote(
   const vendorName = cleanOrgName(option.therapyVendor.name);
   const coordName = cleanOrgName(option.coordinator.name);
 
+  const over45By = Math.max(0, option.totalExpectedDays - 45);
   let travelLineEn = `Recommended travel: ${option.evalTravel.recommendedModeLabel} (${option.evalTravel.distanceKm} km from your neighborhood).`;
   let travelLineEs = `Transporte recomendado: ${option.evalTravel.recommendedModeLabel} (${option.evalTravel.distanceKm} km de su vecindario).`;
 
@@ -784,15 +874,27 @@ export function generateCaregiverNote(
     travelLineEs =
       'No necesita auto ni viaje largo: su coordinador solicitará una Evaluación a Domicilio o Tele-Evaluación por video gratuita (0 minutos de viaje).';
   } else if (option.evalTravel.recommendedMode === 'public_transit') {
-    travelLineEn = `Accessible by Public Transit (${option.evalTravel.transitModeLabel}, ~${option.evalTravel.transitMinutes} min) — Medicaid transit assistance is also available.`;
-    travelLineEs = `Accesible en transporte público (${option.evalTravel.transitModeLabel}, ~${option.evalTravel.transitMinutes} min) — también hay asistencia de transporte de Medicaid.`;
+    travelLineEn = `Accessible by Public Transit (${option.evalTravel.transitModeLabel}, ~${option.evalTravel.transitMinutes} min (Estimate, not from Maps MCP)) — ask whether Medicaid non-emergency transportation applies (confirm with the state program).`;
+    travelLineEs = `Accesible en transporte público (${option.evalTravel.transitModeLabel}, ~${option.evalTravel.transitMinutes} min (Estimación, no de Maps MCP)) — consulte si aplica el transporte no urgente de Medicaid (confirmar con el programa estatal).`;
+  } else if (option.evalTravel.recommendedModeLabel === 'Long trip: family transport needed') {
+    travelLineEn = `Long trip: family transport needed (${option.evalTravel.distanceKm} km, ~${option.evalTravel.driveMinutes} min drive) — ask whether Medicaid non-emergency transportation applies (confirm with the state program).`;
+    travelLineEs = `Viaje largo: se requiere transporte familiar (${option.evalTravel.distanceKm} km, ~${option.evalTravel.driveMinutes} min en auto) — consulte si aplica el transporte no urgente de Medicaid (confirmar con el programa estatal).`;
   }
+
+  const deadlineTailEn =
+    option.headroomUnder45d >= 0
+      ? `${option.headroomUnder45d} days ahead of the 45-day federal deadline.`
+      : `Exceeds 45 days by ${over45By}.`;
+  const deadlineTailEs =
+    option.headroomUnder45d >= 0
+      ? `${option.headroomUnder45d} días antes del límite federal de 45 días.`
+      : `supera el limite de 45 dias por ${over45By} dias.`;
 
   const en = [
     `Hello — here is your child's ${stateName} Early Intervention (IDEA Part C) plan for ${chain.concern_domain}:`,
     `1. Intake Confirmed (by ${option.timeline[1].calendarDate}, Day ${option.steps[0].cumulativeDays}): ${coordName} is sending your referral electronically (no paper fax delays). Medicaid and language support are verified.`,
     `2. Free Developmental Evaluation (by ${option.timeline[2].calendarDate}, Day ${option.steps[1].cumulativeDays}): Scheduled with ${evalName} [Synthetic]. ${travelLineEn}`,
-    `3. Therapy & Family Service Plan (by ${option.timeline[3].calendarDate}, Day ${option.totalExpectedDays}): ${vendorName} [Synthetic] will begin sessions — ${option.headroomUnder45d} days ahead of the 45-day federal deadline.`,
+    `3. Therapy & Family Service Plan (by ${option.timeline[3].calendarDate}, Day ${option.totalExpectedDays}): ${vendorName} [Synthetic] will begin sessions — ${deadlineTailEn}`,
     chain.age_out_risk
       ? `Important timing note: Because your child is ${chain.child_age_months} months old, we prioritized this pathway so services start well before age 3 (36 months).`
       : `There is no cost to your family for the evaluation or service coordination.`,
@@ -802,11 +904,29 @@ export function generateCaregiverNote(
     `Hola — aquí está el plan de Intervención Temprana de ${stateName} (IDEA Parte C) para su hijo/a (${chain.concern_domain}):`,
     `1. Registro Confirmado (para el ${option.timeline[1].calendarDate}, Día ${option.steps[0].cumulativeDays}): ${coordName} enviará su referencia electrónicamente (sin retrasos por fax). Medicaid y el apoyo bilingüe están verificados.`,
     `2. Evaluación Gratuita del Desarrollo (para el ${option.timeline[2].calendarDate}, Día ${option.steps[1].cumulativeDays}): Programada con ${evalName} [Synthetic]. ${travelLineEs}`,
-    `3. Terapia y Plan Familiar IFSP (para el ${option.timeline[3].calendarDate}, Día ${option.totalExpectedDays}): ${vendorName} [Synthetic] iniciará las sesiones — ${option.headroomUnder45d} días antes del límite federal de 45 días.`,
+    `3. Terapia y Plan Familiar IFSP (para el ${option.timeline[3].calendarDate}, Día ${option.totalExpectedDays}): ${vendorName} [Synthetic] iniciará las sesiones — ${deadlineTailEs}`,
     chain.age_out_risk
       ? `Nota importante: Como su hijo/a tiene ${chain.child_age_months} meses, dimos máxima prioridad para comenzar antes de los 3 años (36 meses).`
       : `La evaluación y la coordinación de servicios no tienen ningún costo para su familia.`,
   ].join('\n\n');
+
+  const pathwaySectionHeading =
+    over45By > 0
+      ? `Quickest Fallback Pathway (Exceeds 45 days by ${over45By})`
+      : `Coordinator-Approved <=45-Day Provider Pathway (${option.badge})`;
+  const ceilingSummary =
+    over45By > 0 ? `Exceeds 45 days by ${over45By}` : `${option.headroomUnder45d}d under 45-day ceiling`;
+  const bridgeAssumptionLine = option.bridgeTag
+    ? `\n- **Assumption:** ${option.bridgeTag} - Not in the dataset; coordinator must confirm with the lead agency.`
+    : '';
+  const walkSourceNote =
+    option.evalTravel.walkSource === 'google_maps_mcp'
+      ? 'Maps MCP'
+      : 'Estimate unless walkSource = google_maps_mcp';
+  const driveSourceNote =
+    option.evalTravel.driveSource === 'google_maps_mcp'
+      ? 'Maps MCP'
+      : 'Estimate unless driveSource = google_maps_mcp';
 
   const markdownBrief = `# 45-Day Pathway & Bottleneck Brief — ${chain.case_chain_id} (${stateName})
 
@@ -818,13 +938,13 @@ export function generateCaregiverNote(
 - **Concern:** ${chain.concern_domain}
 - **Current Multi-Hop Wait / Delay:** ${chain.total_wait_days} days across ${chain.total_hops} hops (${chain.breached_45d ? `**BREACHED 45-DAY LIMIT by +${chain.days_over_45}d**` : 'Within 45d'})
 
-## 2. Coordinator-Approved <=45-Day Provider Pathway (${option.badge})
+## 2. ${pathwaySectionHeading}
 - **Accessible Timeline:** Intake by **${option.timeline[1].calendarDate}** (Day ${option.steps[0].cumulativeDays}) → Evaluation by **${option.timeline[2].calendarDate}** (Day ${option.steps[1].cumulativeDays}) → Initial IFSP by **${option.timeline[3].calendarDate}** (Day ${option.totalExpectedDays})
-- **Delay Eliminated:** **${option.delayBreakdown.netDaysSaved} days saved** (${option.headroomUnder45d}d under 45-day ceiling)
+- **Delay Eliminated:** **${option.delayBreakdown.netDaysSaved} days saved** (${ceilingSummary})${bridgeAssumptionLine}
 - **Recommended Access Mode:** **${option.evalTravel.recommendedModeLabel}**
-  - Public Transit: ${option.evalTravel.transitAvailable ? `${option.evalTravel.transitModeLabel} (~${option.evalTravel.transitMinutes} min)` : 'No direct public transit'}
-  - Walk: ${option.evalTravel.walkMinutes !== null ? `${option.evalTravel.walkMinutes} min` : 'Not walkable (>10 km)'}
-  - Drive: ${option.evalTravel.distanceKm} km (~${option.evalTravel.driveMinutes} min)
+  - Public Transit: ${option.evalTravel.transitAvailable ? `${option.evalTravel.transitModeLabel} (~${option.evalTravel.transitMinutes} min (Estimate, not from Maps MCP))` : 'No direct public transit (Estimate, not from Maps MCP)'}
+  - Walk: ${option.evalTravel.walkMinutes !== null ? `${option.evalTravel.walkMinutes} min (${walkSourceNote})` : `Not walkable (>10 km) (${walkSourceNote})`}
+  - Drive: ${option.evalTravel.distanceKm} km (~${option.evalTravel.driveMinutes} min, ${driveSourceNote})
   - Why this mode: ${option.evalTravel.whyNotDriving}
 - **Medicaid Verified:** ${option.medicaidVerified ? 'Yes' : 'No'} · **Bilingual Verified:** ${option.bilingualVerified ? 'Yes' : 'No'} · **Part C Enrolled:** ${option.partCVerified ? 'Yes' : 'No'}
 

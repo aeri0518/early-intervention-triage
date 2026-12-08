@@ -185,19 +185,18 @@ export default function App() {
     }
     if (brief.diagnosed_breach_chain_id) {
       setSelectedCaseId(brief.diagnosed_breach_chain_id);
-      if (
-        brief.recommended_route?.maps_mcp_eval_drive_min !== undefined ||
-        brief.recommended_route?.maps_mcp_eval_walk_min !== undefined ||
-        brief.recommended_route?.maps_mcp_eval_distance_km !== undefined
-      ) {
+      const hasDrive = typeof brief.recommended_route?.maps_mcp_eval_drive_min === 'number';
+      const hasWalk = typeof brief.recommended_route?.maps_mcp_eval_walk_min === 'number';
+      const hasDist = typeof brief.recommended_route?.maps_mcp_eval_distance_km === 'number';
+      if (hasDrive || hasWalk || hasDist) {
         const evalProvId = brief.recommended_route?.provider_sequence?.[2] || selectedOption?.evalHub.provider_id;
         setMapsOverrides((prev) => ({
           ...prev,
           [brief.diagnosed_breach_chain_id!]: {
             providerId: evalProvId,
-            distanceKm: brief.recommended_route?.maps_mcp_eval_distance_km,
-            driveMinutes: brief.recommended_route?.maps_mcp_eval_drive_min,
-            walkMinutes: brief.recommended_route?.maps_mcp_eval_walk_min,
+            distanceKm: hasDist ? brief.recommended_route?.maps_mcp_eval_distance_km : undefined,
+            driveMinutes: hasDrive ? brief.recommended_route?.maps_mcp_eval_drive_min : undefined,
+            walkMinutes: hasWalk ? brief.recommended_route?.maps_mcp_eval_walk_min : undefined,
           },
         }));
       }

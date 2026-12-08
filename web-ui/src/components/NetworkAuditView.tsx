@@ -20,6 +20,9 @@ interface NetworkAuditViewProps {
   onJumpToCase: (caseId: string) => void;
 }
 
+export const MODELLED_COUNTERFACTUAL_RULE =
+  'Modelled: paper_fax handoffs cut to 62% (minimum 6 days), re-referral bounces removed. Not observed.';
+
 export const NetworkAuditView: React.FC<NetworkAuditViewProps> = ({
   stateData,
   onJumpToCase,
@@ -79,7 +82,7 @@ export const NetworkAuditView: React.FC<NetworkAuditViewProps> = ({
               Track 2 · Top Systemic Efforts ({stateData.state_name})
             </div>
             <h2 className="mt-2.5 text-xl font-bold tracking-tight">
-              Where One Operational Fix Saves the Most Delayed Child-Days
+              Where One Operational Fix Would Cut the Most Modelled Child-Days
             </h2>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
               Flat provider spreadsheets blame busy downstream evaluation clinics. Traversing multi-hop{' '}
@@ -90,30 +93,35 @@ export const NetworkAuditView: React.FC<NetworkAuditViewProps> = ({
           </div>
 
           {/* Live Counterfactual Impact KPI Box */}
-          <div className="grid grid-cols-3 gap-2.5 rounded-xl border border-white/15 bg-white/10 p-3 backdrop-blur">
-            <div className="text-center">
-              <div className="text-[10px] font-semibold uppercase text-slate-300">Compliance Jump</div>
-              <div className="mt-0.5 font-mono text-lg font-extrabold text-emerald-300">
-                {stateData.kpis.episode_compliance_pct}% → {simTotals.newCompliancePct}%
+          <div className="max-w-md rounded-xl border border-white/15 bg-white/10 p-3 backdrop-blur">
+            <div className="grid grid-cols-3 gap-2.5">
+              <div className="text-center">
+                <div className="text-[10px] font-semibold uppercase text-slate-300">Modelled Compliance</div>
+                <div className="mt-0.5 font-mono text-lg font-extrabold text-emerald-300">
+                  {stateData.kpis.episode_compliance_pct}% → {simTotals.newCompliancePct}%
+                </div>
+                <div className="text-[10px] text-slate-300">
+                  {simTotals.hubsCount} hub{simTotals.hubsCount === 1 ? '' : 's'} selected
+                </div>
               </div>
-              <div className="text-[10px] text-slate-300">
-                {simTotals.hubsCount} hub{simTotals.hubsCount === 1 ? '' : 's'} upgraded
+              <div className="border-l border-white/15 pl-2.5 text-center">
+                <div className="text-[10px] font-semibold uppercase text-slate-300">Would Rescue</div>
+                <div className="mt-0.5 font-mono text-lg font-extrabold text-white">
+                  +{simTotals.rescued}
+                </div>
+                <div className="text-[10px] text-emerald-200">would rescue under this model</div>
+              </div>
+              <div className="border-l border-white/15 pl-2.5 text-center">
+                <div className="text-[10px] font-semibold uppercase text-slate-300">Child-Days Cut</div>
+                <div className="mt-0.5 font-mono text-lg font-extrabold text-amber-300">
+                  {simTotals.daysSaved}d
+                </div>
+                <div className="text-[10px] text-slate-300">under this model</div>
               </div>
             </div>
-            <div className="border-l border-white/15 pl-2.5 text-center">
-              <div className="text-[10px] font-semibold uppercase text-slate-300">Cases Rescued</div>
-              <div className="mt-0.5 font-mono text-lg font-extrabold text-white">
-                +{simTotals.rescued}
-              </div>
-              <div className="text-[10px] text-emerald-200">back under ≤45d</div>
-            </div>
-            <div className="border-l border-white/15 pl-2.5 text-center">
-              <div className="text-[10px] font-semibold uppercase text-slate-300">Child-Days Saved</div>
-              <div className="mt-0.5 font-mono text-lg font-extrabold text-amber-300">
-                {simTotals.daysSaved}d
-              </div>
-              <div className="text-[10px] text-slate-300">cumulative wait cut</div>
-            </div>
+            <p className="mt-2 border-t border-white/15 pt-1.5 text-[10px] leading-snug text-indigo-100">
+              {MODELLED_COUNTERFACTUAL_RULE}
+            </p>
           </div>
         </div>
 
@@ -155,9 +163,8 @@ export const NetworkAuditView: React.FC<NetworkAuditViewProps> = ({
                 </h3>
               </div>
               <p className="mt-0.5 text-xs text-slate-500">
-                Toggle one or more intake coordinator hubs to simulate switching{' '}
-                <span className="font-mono">paper_fax</span> to <span className="font-mono">ehr_electronic_portal</span>{' '}
-                with pre-checked Medicaid &amp; bilingual slots.
+                Toggle one or more intake coordinator hubs to see how many chains each upgrade would rescue under this
+                model (applies to routed episodes, including downstream fax links).
               </p>
             </div>
 
@@ -235,10 +242,11 @@ export const NetworkAuditView: React.FC<NetworkAuditViewProps> = ({
 
                     <div className="text-right">
                       <div className="font-mono text-xs font-extrabold text-emerald-700">
-                        +{hub.counterfactual_rescued_episodes} rescued · {hub.counterfactual_child_days_saved}d saved
+                        would rescue under this model: +{hub.counterfactual_rescued_episodes} ·{' '}
+                        {hub.counterfactual_child_days_saved}d cut
                       </div>
                       <div className="text-[10px] text-slate-500">
-                        {hub.chains_over_45d}/{hub.routed_episodes} breached ({hub.breach_rate_pct}%) ·{' '}
+                        Observed: {hub.chains_over_45d}/{hub.routed_episodes} breached ({hub.breach_rate_pct}%) ·{' '}
                         {hub.fax_episodes} fax cases
                       </div>
                     </div>
@@ -260,7 +268,7 @@ export const NetworkAuditView: React.FC<NetworkAuditViewProps> = ({
                     </div>
                     <div>
                       <div className="flex justify-between text-[10px] font-semibold text-emerald-700">
-                        <span>Post-Upgrade Mean Wait</span>
+                        <span>Modelled Mean Wait</span>
                         <span className="font-mono">{hub.counterfactual_new_mean_wait_d}d (≤45d)</span>
                       </div>
                       <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100">
@@ -271,6 +279,7 @@ export const NetworkAuditView: React.FC<NetworkAuditViewProps> = ({
                       </div>
                     </div>
                   </div>
+                  <p className="mt-2 text-[10px] text-slate-500">{MODELLED_COUNTERFACTUAL_RULE}</p>
                 </div>
               );
             })}
@@ -479,12 +488,12 @@ export const NetworkAuditView: React.FC<NetworkAuditViewProps> = ({
       </div>
 
       {/* Bottom subtle CTA */}
-      <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs text-slate-600">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs text-slate-600">
         <span className="inline-flex items-center gap-1.5">
           <TrendingUp className="h-4 w-4 text-emerald-600" />
-          All counterfactual metrics computed directly from official Challenge 04 multi-hop referral logs.
+          {MODELLED_COUNTERFACTUAL_RULE}
         </span>
-        <span className="font-mono text-[11px] text-amber-700">100% [Synthetic] CareNode Network</span>
+        <span className="font-mono text-[11px] text-amber-700">100% synthetic data · [Synthetic] CareNode Network</span>
       </div>
     </div>
   );

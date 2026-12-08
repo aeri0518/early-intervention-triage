@@ -18,6 +18,9 @@ interface PathwayGraphAnimatorProps {
   onInspectDetails?: () => void;
 }
 
+const MODELLED_COUNTERFACTUAL_RULE =
+  'Modelled: paper_fax handoffs cut to 62% (minimum 6 days), re-referral bounces removed. Not observed.';
+
 export const PathwayGraphAnimator: React.FC<PathwayGraphAnimatorProps> = ({
   chain,
   selectedOption,
@@ -40,6 +43,17 @@ export const PathwayGraphAnimator: React.FC<PathwayGraphAnimatorProps> = ({
       setIsAnimating(false);
     }, 1500);
   };
+
+  const sameChainModelledDays = chain.hops
+    .filter((h) => !h.handoff_reason.startsWith('Re-Referral Bounce'))
+    .reduce(
+      (sum, h) =>
+        sum +
+        (h.transmission_channel === 'paper_fax'
+          ? Math.max(6, Math.round(h.handoff_wait_days * 0.62))
+          : h.handoff_wait_days),
+      0
+    );
 
   const activeDays =
     mode === 'breached' || !selectedOption ? chain.total_wait_days : selectedOption.totalExpectedDays;
@@ -122,8 +136,8 @@ export const PathwayGraphAnimator: React.FC<PathwayGraphAnimatorProps> = ({
           </div>
           <p className="mt-0.5 text-[11px] text-slate-500">
             {mode === 'breached'
-              ? `Historical ${chain.total_hops}-hop chain (${chain.fax_hops} paper-fax leg${chain.fax_hops === 1 ? '' : 's'}${chain.had_bounce ? ' + re-referral bounce' : ''})`
-              : `Matched 3-hop electronic portal sequence · Medicaid & language pre-verified`}
+              ? `Observed ${chain.total_hops}-hop chain (${chain.fax_hops} paper-fax leg${chain.fax_hops === 1 ? '' : 's'}${chain.had_bounce ? ' + re-referral bounce' : ''})`
+              : `New recommended route, modelled from node medians (3-hop e-portal sequence)`}
           </p>
         </div>
 
@@ -136,7 +150,7 @@ export const PathwayGraphAnimator: React.FC<PathwayGraphAnimatorProps> = ({
                 mode === 'breached' ? 'bg-rose-600 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Current ({chain.total_wait_days}d)
+              Observed ({chain.total_wait_days}d)
             </button>
             <button
               type="button"
@@ -148,7 +162,7 @@ export const PathwayGraphAnimator: React.FC<PathwayGraphAnimatorProps> = ({
                   : 'text-slate-600 hover:text-slate-900 disabled:opacity-40'
               }`}
             >
-              Matched ({selectedOption ? `${selectedOption.totalExpectedDays}d` : '—'})
+              New Route ({selectedOption ? `${selectedOption.totalExpectedDays}d` : '—'})
             </button>
           </div>
 
@@ -196,6 +210,25 @@ export const PathwayGraphAnimator: React.FC<PathwayGraphAnimatorProps> = ({
           <span>Day 0 (Referral)</span>
           <span className="font-bold text-slate-800">45d Federal Limit</span>
           <span>Day 85+</span>
+        </div>
+        <div className="mt-2 space-y-0.5 border-t border-slate-200/80 pt-1.5 text-[10px] text-slate-600">
+          <div>
+            <span className="font-mono font-semibold text-slate-800">
+              {chain.total_wait_days}d observed -&gt; {sameChainModelledDays}d same chain under the modelled rule (
+              {chain.case_chain_id})
+            </span>
+            {selectedOption && (
+              <span>
+                {' '}
+                ·{' '}
+                <span className="font-mono font-semibold text-emerald-800">
+                  {selectedOption.totalExpectedDays}d
+                </span>{' '}
+                = new recommended route, modelled from node medians
+              </span>
+            )}
+          </div>
+          <div className="text-slate-500">{MODELLED_COUNTERFACTUAL_RULE}</div>
         </div>
       </div>
 

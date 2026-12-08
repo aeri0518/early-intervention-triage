@@ -96,20 +96,15 @@ export const AgentDrawer: React.FC<AgentDrawerProps> = ({
 
   const buildLocalPreviewReply = (promptText: string): { text: string; brief: AgentBriefJson } => {
     const topHub = stateData.coordinator_audit[0];
-    const evalName = selectedOption ? cleanOrgName(selectedOption.evalHub.name) : 'Matched Eval Hub';
-    const vendorName = selectedOption ? cleanOrgName(selectedOption.therapyVendor.name) : 'Matched Therapy Vendor';
-    const days = selectedOption?.totalExpectedDays ?? 21;
-    const evalKm = selectedOption?.evalTravel.distanceKm ?? 12.4;
-    const evalDrive = selectedOption?.evalTravel.driveMinutes ?? 18;
 
     const brief: AgentBriefJson = {
       state_code: stateData.state_code,
       diagnosed_breach_chain_id: selectedChain.case_chain_id,
       top_bounce_hub_id: topHub?.provider_id,
       recommended_route: {
-        total_expected_days: days,
-        bilingual_verified: selectedOption?.bilingualVerified ?? true,
-        medicaid_verified: selectedOption?.medicaidVerified ?? true,
+        total_expected_days: selectedOption?.totalExpectedDays,
+        bilingual_verified: selectedOption?.bilingualVerified ?? false,
+        medicaid_verified: selectedOption?.medicaidVerified ?? false,
         zero_vehicle_alert: selectedOption?.zeroVehicleGuardrail ?? false,
         provider_sequence: selectedOption
           ? [
@@ -134,14 +129,30 @@ export const AgentDrawer: React.FC<AgentDrawerProps> = ({
       promptText.toLowerCase().includes('map') ||
       promptText.toLowerCase().includes('transit') ||
       promptText.toLowerCase().includes('distance');
-    const transitSummary = selectedOption?.evalTravel.transitAvailable
+
+    if (!selectedOption) {
+      const noRouteText = isMapsQuery
+        ? `**Travel Access Check for \`${selectedChain.case_chain_id}\` (Local Preview):**\n\n• **Origin Tract:** \`${selectedChain.child_home_tract_geoid}\` (${selectedChain.county_name}, ${selectedChain.tract_no_vehicle_pct}% zero-vehicle)\n• **Route Status:** \`no route selected\``
+        : `**Agent Quickest Fix & Solution for \`${selectedChain.case_chain_id}\` (${stateData.state_name}):**\n\n1. **Delay Forensics:** Current chain loses **${selectedChain.total_wait_days} days** across ${selectedChain.total_hops} hops (${selectedChain.fax_hops} paper-fax leg${selectedChain.fax_hops === 1 ? '' : 's'}${selectedChain.had_bounce ? ' + re-referral bounce' : ''}).\n2. **Quickest Viable Solution (even if imperfect):** \`no route selected\`.\n3. **Top Systemic Effort in ${stateData.state_code}:** Upgrading \`${topHub?.provider_id}\` (${topHub ? cleanOrgName(topHub.name) : ''}) from \`paper_fax\` to e-portal would rescue under this model **${topHub?.counterfactual_rescued_episodes} episodes** and cut **${topHub?.counterfactual_child_days_saved} child-days** (Modelled: paper_fax handoffs cut to 62% (minimum 6 days), re-referral bounces removed. Not observed.).`;
+      return { text: noRouteText, brief };
+    }
+
+    const evalName = cleanOrgName(selectedOption.evalHub.name);
+    const vendorName = cleanOrgName(selectedOption.therapyVendor.name);
+    const days = selectedOption.totalExpectedDays;
+    const evalKm = selectedOption.evalTravel.distanceKm;
+    const evalDrive = selectedOption.evalTravel.driveMinutes;
+    const transitSummary = selectedOption.evalTravel.transitAvailable
       ? `${selectedOption.evalTravel.transitModeLabel} (~${selectedOption.evalTravel.transitMinutes} min) — Estimate (not from Maps MCP)`
-      : 'No direct rural bus route — Estimate (not from Maps MCP); Tele-Assessment / Home-Based EI recommended (0 min travel)';
-    const accessDate = selectedOption?.timeline[3]?.calendarDate ?? `Day ${days}`;
+      : 'No direct rural bus route — Estimate (not from Maps MCP)';
+    const accessDate = selectedOption.timeline[3]?.calendarDate ?? `Day ${days}`;
+    const bridgeSuffix = selectedOption.bridgeTag
+      ? ` (includes ${selectedOption.bridgeTag}; assumption: not in the dataset; coordinator must confirm with the lead agency)`
+      : '';
 
     const text = isMapsQuery
-      ? `**Travel Access Check for \`${selectedChain.case_chain_id}\` (Local Preview):**\n\n• **Origin Tract:** \`${selectedChain.child_home_tract_geoid}\` (${selectedChain.county_name}, ${selectedChain.tract_no_vehicle_pct}% zero-vehicle)\n• **Best Access Mode:** **${selectedOption?.evalTravel.recommendedModeLabel ?? 'Tele-Assessment'}**\n• **Driving / Walking (Maps Grounding Lite MCP supplies DRIVE and WALK only):** Local preview estimate ${evalKm} km (~${evalDrive} min drive)\n• **Public Transit — Estimate (not from Maps MCP):** ${transitSummary}\n• **Why Driving May Not Be Best:** ${selectedOption?.evalTravel.whyNotDriving ?? ''}\n• **Accessible Timeline:** Intake Day ${selectedOption?.steps[0].cumulativeDays ?? 5} → Eval Day ${selectedOption?.steps[1].cumulativeDays ?? 14} → Initial IFSP by **${accessDate} (Day ${days})**, cutting **${selectedOption?.delayBreakdown.netDaysSaved ?? 0}d** of delay.`
-      : `**Agent Quickest Fix & Solution for \`${selectedChain.case_chain_id}\` (${stateData.state_name}):**\n\n1. **Delay Forensics:** Current chain loses **${selectedChain.total_wait_days} days** across ${selectedChain.total_hops} hops (${selectedChain.fax_hops} paper-fax leg${selectedChain.fax_hops === 1 ? '' : 's'}${selectedChain.had_bounce ? ' + re-referral bounce' : ''}).\n2. **Quickest Viable Solution (even if imperfect):** **${days} days** (IFSP by **${accessDate}**) via **${evalName}** → **${vendorName}** (100% [Synthetic]). Best transport: **${selectedOption?.evalTravel.recommendedModeLabel ?? 'Tele-Assessment'}**.\n3. **Top Systemic Effort in ${stateData.state_code}:** Upgrading \`${topHub?.provider_id}\` (${topHub ? cleanOrgName(topHub.name) : ''}) from \`paper_fax\` to e-portal rescues **${topHub?.counterfactual_rescued_episodes} episodes** and saves **${topHub?.counterfactual_child_days_saved} child-days**.\n\n*(Click "Click In: Timeline, Transit & Delay Details" on any option card for full breakdown!)*`;
+      ? `**Travel Access Check for \`${selectedChain.case_chain_id}\` (Local Preview):**\n\n• **Origin Tract:** \`${selectedChain.child_home_tract_geoid}\` (${selectedChain.county_name}, ${selectedChain.tract_no_vehicle_pct}% zero-vehicle)\n• **Best Access Mode:** **${selectedOption.evalTravel.recommendedModeLabel}**\n• **Driving / Walking (Maps Grounding Lite MCP supplies DRIVE and WALK only):** Local preview estimate ${evalKm} km (~${evalDrive} min drive)\n• **Public Transit — Estimate (not from Maps MCP):** ${transitSummary}\n• **Why Driving May Not Be Best:** ${selectedOption.evalTravel.whyNotDriving}\n• **Accessible Timeline:** Intake Day ${selectedOption.steps[0].cumulativeDays} → Eval Day ${selectedOption.steps[1].cumulativeDays} → Initial IFSP by **${accessDate} (Day ${days})**, cutting **${selectedOption.delayBreakdown.netDaysSaved}d** of delay.`
+      : `**Agent Quickest Fix & Solution for \`${selectedChain.case_chain_id}\` (${stateData.state_name}):**\n\n1. **Delay Forensics:** Current chain loses **${selectedChain.total_wait_days} days** across ${selectedChain.total_hops} hops (${selectedChain.fax_hops} paper-fax leg${selectedChain.fax_hops === 1 ? '' : 's'}${selectedChain.had_bounce ? ' + re-referral bounce' : ''}).\n2. **Quickest Viable Solution (even if imperfect):** **${days} days** (IFSP by **${accessDate}**) via **${evalName}** → **${vendorName}** (100% [Synthetic]). Best transport: **${selectedOption.evalTravel.recommendedModeLabel}**${bridgeSuffix}.\n3. **Top Systemic Effort in ${stateData.state_code}:** Upgrading \`${topHub?.provider_id}\` (${topHub ? cleanOrgName(topHub.name) : ''}) from \`paper_fax\` to e-portal would rescue under this model **${topHub?.counterfactual_rescued_episodes} episodes** and cut **${topHub?.counterfactual_child_days_saved} child-days** (Modelled: paper_fax handoffs cut to 62% (minimum 6 days), re-referral bounces removed. Not observed.).\n\n*(Click "Click In: Timeline, Transit & Delay Details" on any option card for full breakdown!)*`;
 
     return { text, brief };
   };

@@ -39,6 +39,25 @@ interface ProviderOptionsPanelProps {
   onApproveOption: (option: CandidatePathwayOption) => void;
 }
 
+const ASSUMPTION_TITLE = 'Not in the dataset; coordinator must confirm with the lead agency.';
+
+function AssumptionBadge() {
+  return (
+    <span
+      title={ASSUMPTION_TITLE}
+      className="inline-flex items-center rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-slate-600 cursor-help"
+    >
+      Assumption
+    </span>
+  );
+}
+
+function hasAssumptionText(text: string): boolean {
+  return /Interpreter Bridge|Supervisor Expedite Override|Fallback route \(filters relaxed\)|Single-Case Agreement|target ~30 days|Medicaid non-emergency transportation|\(assumption\)/i.test(
+    text
+  );
+}
+
 function TransportIcon({ mode }: { mode: TransportMode }) {
   switch (mode) {
     case 'public_transit':
@@ -118,9 +137,19 @@ export const ProviderOptionsPanel: React.FC<ProviderOptionsPanelProps> = ({
                   ? 'Agent Recommendation · Clean Match'
                   : 'Agent Quickest Fix (No Perfect Method)'}
               </span>
-              <span className="rounded-full bg-white px-2.5 py-0.5 font-mono text-[11px] font-bold text-slate-800 shadow-sm ring-1 ring-slate-200">
-                Access in {qf.quickestAccessDays}d · Cuts {qf.delayCutDays}d delay
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-0.5 font-mono text-[11px] font-bold text-slate-800 shadow-sm ring-1 ring-slate-200">
+                {qf.isAssumedTargetDays ? (
+                  <>
+                    <span>target ~{qf.quickestAccessDays} days (assumption)</span>
+                    <AssumptionBadge />
+                  </>
+                ) : (
+                  <span>
+                    Access in {qf.quickestAccessDays}d · Cuts {qf.delayCutDays}d delay
+                  </span>
+                )}
               </span>
+              {qf.hasAssumptions && !qf.isAssumedTargetDays && <AssumptionBadge />}
               <span className="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-bold text-indigo-800">
                 <TransportIcon mode={qf.recommendedTransportMode} />
                 {qf.recommendedTransportLabel}
@@ -128,11 +157,24 @@ export const ProviderOptionsPanel: React.FC<ProviderOptionsPanelProps> = ({
             </div>
 
             <h3 className="mt-2 text-sm font-extrabold text-slate-900">{qf.headline}</h3>
-            <p className="mt-1 text-xs leading-relaxed text-slate-700">{qf.agentSolutionSummary}</p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-700">
+              {qf.agentSolutionSummary}{' '}
+              {hasAssumptionText(qf.agentSolutionSummary) && <AssumptionBadge />}
+            </p>
+            <p className="mt-1 text-[11px] font-semibold text-slate-800">
+              {qf.isAssumedTargetDays
+                ? `45-day check: target ~${qf.quickestAccessDays} days (assumption) — coordinator must confirm timeline with the lead agency.`
+                : (qf.exceeds45ByDays ?? 0) > 0
+                  ? `45-day check: Exceeds 45 days by ${qf.exceeds45ByDays}.`
+                  : `45-day check: Within 45 days (${45 - qf.quickestAccessDays} days under the 45-day mandate; does not exceed 45 days).`}
+            </p>
 
             {qf.status !== 'perfect_match' && (
-              <p className="mt-1.5 text-[11px] font-medium text-amber-900">
-                <strong>Imperfection flagged:</strong> {qf.whatIsImperfect}
+              <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-amber-900">
+                <span>
+                  <strong>Imperfection flagged:</strong> {qf.whatIsImperfect}
+                </span>
+                {hasAssumptionText(qf.whatIsImperfect) && <AssumptionBadge />}
               </p>
             )}
           </div>
@@ -183,6 +225,11 @@ export const ProviderOptionsPanel: React.FC<ProviderOptionsPanelProps> = ({
                 Rejected {matching.excludedStats.over45dExcluded} paths &gt;45d
               </span>
             )}
+            {(matching.excludedStats.teleOffHiddenExcluded ?? 0) > 0 && (
+              <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-800">
+                Hid {matching.excludedStats.teleOffHiddenExcluded} in-person routes needing long car travel (Tele-Eval off)
+              </span>
+            )}
           </div>
         </div>
 
@@ -214,23 +261,32 @@ export const ProviderOptionsPanel: React.FC<ProviderOptionsPanelProps> = ({
                 >
                   <div>
                     {/* Top Badge & Score */}
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
-                          opt.isFallbackBridge
-                            ? 'bg-amber-600 text-white'
-                            : opt.rank === 1
-                              ? 'bg-emerald-600 text-white'
-                              : 'bg-slate-900 text-white'
-                        }`}
-                      >
-                        {opt.rank === 1 && <Award className="h-3 w-3" />}
-                        {opt.badge}
-                      </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                            opt.isFallbackBridge
+                              ? 'bg-amber-600 text-white'
+                              : opt.rank === 1
+                                ? 'bg-emerald-600 text-white'
+                                : 'bg-slate-900 text-white'
+                          }`}
+                        >
+                          {opt.rank === 1 && <Award className="h-3 w-3" />}
+                          {opt.badge}
+                        </span>
+                        {opt.isFallbackBridge && <AssumptionBadge />}
+                      </div>
                       <span className="font-mono text-xs font-bold text-indigo-700">
                         Fit {opt.matchScore}/100
                       </span>
                     </div>
+                    {opt.bridgeTag && (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold text-amber-900">
+                        <span>{opt.bridgeTag}</span>
+                        <AssumptionBadge />
+                      </div>
+                    )}
 
                     {/* Matched Doctor / Provider Trio */}
                     <div className="mt-2.5 space-y-1.5">
@@ -290,7 +346,11 @@ export const ProviderOptionsPanel: React.FC<ProviderOptionsPanelProps> = ({
                       >
                         <Clock className="h-3.5 w-3.5 shrink-0" />
                         <span>
-                          {opt.totalExpectedDays}d ({opt.headroomUnder45d >= 0 ? `${opt.headroomUnder45d}d left` : 'Expedite'})
+                          {opt.totalExpectedDays}d (
+                          {opt.headroomUnder45d >= 0
+                            ? `${opt.headroomUnder45d}d left`
+                            : `Exceeds 45 days by ${Math.abs(opt.headroomUnder45d)}`}
+                          )
                         </span>
                       </div>
                       <div
@@ -323,9 +383,16 @@ export const ProviderOptionsPanel: React.FC<ProviderOptionsPanelProps> = ({
                         <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
                         <span>{opt.medicaidVerified ? 'Medicaid OK' : 'Check Ins.'}</span>
                       </div>
-                      <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 font-medium text-slate-700">
+                      <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 font-medium text-slate-700">
                         <Globe className="h-3.5 w-3.5 shrink-0 text-indigo-600" />
-                        <span>{opt.bilingualVerified ? 'Bilingual OK' : opt.bridgeTag ? 'Interpreter' : 'English'}</span>
+                        <span>
+                          {opt.bilingualVerified
+                            ? 'Bilingual OK'
+                            : opt.delayBreakdown.bridgeDelayDays > 0
+                              ? 'Interpreter (+2d)'
+                              : 'English'}
+                        </span>
+                        {!opt.bilingualVerified && opt.delayBreakdown.bridgeDelayDays > 0 && <AssumptionBadge />}
                       </div>
                     </div>
 
@@ -339,7 +406,10 @@ export const ProviderOptionsPanel: React.FC<ProviderOptionsPanelProps> = ({
                         {opt.whyRecommended.slice(0, 3).map((reason, idx) => (
                           <li key={idx} className="flex items-start gap-1.5">
                             <Check className="mt-0.5 h-3 w-3 shrink-0 text-emerald-600" />
-                            <span>{reason}</span>
+                            <span>
+                              {reason}{' '}
+                              {hasAssumptionText(reason) && <AssumptionBadge />}
+                            </span>
                           </li>
                         ))}
                       </ul>
@@ -351,7 +421,11 @@ export const ProviderOptionsPanel: React.FC<ProviderOptionsPanelProps> = ({
                     {opt.zeroVehicleGuardrail && (
                       <div className="flex items-center gap-1 rounded-md bg-amber-50 px-2 py-1 text-[10px] font-semibold text-amber-900">
                         <AlertTriangle className="h-3 w-3 shrink-0 text-amber-600" />
-                        <span>Driving impractical ({opt.evalHubKm} km) → Tele-Eval / Home EI</span>
+                        <span>
+                          {opt.teleAssessmentRecommended
+                            ? `Driving impractical (${opt.evalHubKm} km) → Tele-Eval / Home EI`
+                            : `Long trip: family transport needed (${opt.evalHubKm} km)`}
+                        </span>
                       </div>
                     )}
 
@@ -457,6 +531,12 @@ export const ProviderOptionsPanel: React.FC<ProviderOptionsPanelProps> = ({
           <div className="mt-3 whitespace-pre-line rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-800">
             {noteLang === 'en' ? caregiver.en : caregiver.es}
           </div>
+          {hasAssumptionText(caregiver.en) && (
+            <div className="mt-2 flex items-center gap-1.5 text-[11px] text-slate-600">
+              <AssumptionBadge />
+              <span>Medicaid non-emergency transportation availability is not in the dataset; confirm with the state program.</span>
+            </div>
+          )}
         </div>
       )}
     </div>

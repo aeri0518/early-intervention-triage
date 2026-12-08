@@ -93,7 +93,7 @@ export const SimulationPanel: React.FC<SimulationPanelProps> = ({
           <p className="mt-0.5 text-xs text-slate-500">
             Monte Carlo comparison of{' '}
             <span className="font-mono font-semibold text-slate-700">{activeChain.case_chain_id}</span>{' '}
-            today vs. after the R4 modelled bottleneck fix (paper_fax cut to 62% min 6d, bounce hops removed).
+            today vs. under the modelled rule (Modelled: paper_fax handoffs cut to 62% (minimum 6 days), re-referral bounces removed. Not observed.).
           </p>
         </div>
 
@@ -257,8 +257,8 @@ export const SimulationPanel: React.FC<SimulationPanelProps> = ({
             <div className="flex items-start gap-1.5 rounded-lg bg-white/90 p-2">
               <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-600" />
               <span>
-                <strong>Bilingual Continuity:</strong> Eliminating bounce loops keeps the child on a verified bilingual
-                eval-to-therapy track.
+                <strong>Bilingual Continuity:</strong> Removing bounce loops under the model helps keep the child on a
+                bilingual-listed eval-to-therapy track.
               </span>
             </div>
           </div>

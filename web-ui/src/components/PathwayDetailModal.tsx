@@ -36,6 +36,25 @@ interface PathwayDetailModalProps {
   onOpenAgent: () => void;
 }
 
+const ASSUMPTION_TITLE = 'Not in the dataset; coordinator must confirm with the lead agency.';
+
+function AssumptionBadge() {
+  return (
+    <span
+      title={ASSUMPTION_TITLE}
+      className="inline-flex items-center rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-slate-600 cursor-help"
+    >
+      Assumption
+    </span>
+  );
+}
+
+function hasAssumptionText(text: string): boolean {
+  return /Interpreter Bridge|Supervisor Expedite Override|Fallback route \(filters relaxed\)|Single-Case Agreement|target ~30 days|Medicaid non-emergency transportation|\(assumption\)/i.test(
+    text
+  );
+}
+
 export const PathwayDetailModal: React.FC<PathwayDetailModalProps> = ({
   isOpen,
   onClose,
@@ -57,6 +76,8 @@ export const PathwayDetailModal: React.FC<PathwayDetailModalProps> = ({
       key: 'public_transit',
       title: 'Public Transit',
       icon: Bus,
+      sourceBadge: 'Estimate',
+      sourceIsLive: false,
       available: evalT.transitAvailable,
       duration: evalT.transitAvailable && evalT.transitMinutes !== null ? `~${evalT.transitMinutes} min` : 'Not direct',
       subtitle: `${evalT.transitModeLabel} · Estimate (not from Maps MCP)`,
@@ -69,10 +90,12 @@ export const PathwayDetailModal: React.FC<PathwayDetailModalProps> = ({
       key: 'walk',
       title: 'Walking',
       icon: Footprints,
+      sourceBadge: evalT.walkSource === 'google_maps_mcp' ? 'Maps MCP' : 'Estimate',
+      sourceIsLive: evalT.walkSource === 'google_maps_mcp',
       available: evalT.walkMinutes !== null,
       duration: evalT.walkMinutes !== null ? `${evalT.walkMinutes} min` : '>10 km',
       subtitle: `${evalT.distanceKm} km · ${
-        evalT.source === 'google_maps_mcp'
+        evalT.walkSource === 'google_maps_mcp'
           ? 'Maps MCP Verified'
           : 'Estimate: straight-line distance x factor, assumed speeds'
       }`,
@@ -83,10 +106,12 @@ export const PathwayDetailModal: React.FC<PathwayDetailModalProps> = ({
       key: 'drive',
       title: 'Driving (Maps MCP: DRIVE/WALK)',
       icon: Car,
+      sourceBadge: evalT.driveSource === 'google_maps_mcp' ? 'Maps MCP' : 'Estimate',
+      sourceIsLive: evalT.driveSource === 'google_maps_mcp',
       available: true,
       duration: `~${evalT.driveMinutes} min`,
       subtitle: `${evalT.distanceKm} km · ${
-        evalT.source === 'google_maps_mcp'
+        evalT.driveSource === 'google_maps_mcp'
           ? 'Maps MCP Verified'
           : 'Estimate: straight-line distance x factor, assumed speeds'
       }`,
@@ -100,9 +125,13 @@ export const PathwayDetailModal: React.FC<PathwayDetailModalProps> = ({
       key: 'tele_home_ei',
       title: 'Tele-Eval / Home EI',
       icon: Video,
-      available: true,
-      duration: '0 min travel',
-      subtitle: 'Clinician visits home or video eval',
+      sourceBadge: 'Policy Option',
+      sourceIsLive: false,
+      available: !evalT.whyNotDriving.startsWith('Tele-Eval is turned off'),
+      duration: evalT.whyNotDriving.startsWith('Tele-Eval is turned off') ? 'Filtered off' : '0 min travel',
+      subtitle: evalT.whyNotDriving.startsWith('Tele-Eval is turned off')
+        ? 'Tele-Eval / Home EI toggle is OFF'
+        : 'Clinician visits home or video eval',
       note: 'Eliminates transportation drop-off completely under IDEA Part C',
       recommended: evalT.recommendedMode === 'tele_home_ei',
     },
@@ -125,8 +154,9 @@ export const PathwayDetailModal: React.FC<PathwayDetailModalProps> = ({
                 Fit {option.matchScore}/100 · Day {option.totalExpectedDays} Access
               </span>
               {option.isFallbackBridge && option.bridgeTag && (
-                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">
-                  {option.bridgeTag}
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">
+                  <span>{option.bridgeTag}</span>
+                  <AssumptionBadge />
                 </span>
               )}
             </div>
@@ -179,14 +209,28 @@ export const PathwayDetailModal: React.FC<PathwayDetailModalProps> = ({
               </button>
             </div>
 
-            <div className="mt-2 text-sm font-bold text-slate-900">{quickestFix.headline}</div>
-            <p className="mt-1 text-xs leading-relaxed text-slate-700">{quickestFix.agentSolutionSummary}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm font-bold text-slate-900">
+              <span>{quickestFix.headline}</span>
+              {quickestFix.hasAssumptions && <AssumptionBadge />}
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-slate-700">
+              {quickestFix.agentSolutionSummary}{' '}
+              {hasAssumptionText(quickestFix.agentSolutionSummary) && <AssumptionBadge />}
+            </p>
+            <p className="mt-1 text-[11px] font-semibold text-slate-800">
+              {quickestFix.isAssumedTargetDays
+                ? `45-day check: target ~${quickestFix.quickestAccessDays} days (assumption) — coordinator must confirm timeline with the lead agency.`
+                : (quickestFix.exceeds45ByDays ?? 0) > 0
+                  ? `45-day check: Exceeds 45 days by ${quickestFix.exceeds45ByDays}.`
+                  : `45-day check: Within 45 days (${45 - quickestFix.quickestAccessDays} days under the 45-day mandate; does not exceed 45 days).`}
+            </p>
 
             {quickestFix.status !== 'perfect_match' && (
               <div className="mt-2 flex items-start gap-1.5 rounded-lg bg-white/80 px-3 py-2 text-[11px] text-amber-950">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
                 <span>
-                  <strong>Why not a &ldquo;perfect&rdquo; match:</strong> {quickestFix.whatIsImperfect}
+                  <strong>Why not a &ldquo;perfect&rdquo; match:</strong> {quickestFix.whatIsImperfect}{' '}
+                  {hasAssumptionText(quickestFix.whatIsImperfect) && <AssumptionBadge />}
                 </span>
               </div>
             )}
@@ -197,7 +241,9 @@ export const PathwayDetailModal: React.FC<PathwayDetailModalProps> = ({
                   <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-[10px] font-bold text-white">
                     {idx + 1}
                   </span>
-                  <span>{step}</span>
+                  <span>
+                    {step} {hasAssumptionText(step) && <AssumptionBadge />}
+                  </span>
                 </li>
               ))}
             </ol>
@@ -221,7 +267,7 @@ export const PathwayDetailModal: React.FC<PathwayDetailModalProps> = ({
               >
                 {option.totalExpectedDays <= 45
                   ? `Clears 45d Ceiling by ${option.headroomUnder45d} days`
-                  : `Over 45d by ${Math.abs(option.headroomUnder45d)}d (Expedite Needed)`}
+                  : `Exceeds 45 days by ${Math.abs(option.headroomUnder45d)}`}
               </span>
             </div>
 
@@ -246,7 +292,9 @@ export const PathwayDetailModal: React.FC<PathwayDetailModalProps> = ({
                   <div className="mt-1 text-xs font-bold text-slate-900">{m.label}</div>
                   <div className="mt-0.5 text-[11px] font-medium text-slate-700">{m.providerName}</div>
                   <div className="font-mono text-[9px] text-amber-700">{m.providerId} [Synthetic]</div>
-                  <p className="mt-1.5 text-[10px] leading-snug text-slate-600">{m.detail}</p>
+                  <p className="mt-1.5 text-[10px] leading-snug text-slate-600">
+                    {m.detail} {hasAssumptionText(m.detail) && <AssumptionBadge />}
+                  </p>
                   {m.waitAddedDays > 0 && (
                     <div className="mt-2 inline-flex items-center gap-1 rounded bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-700 shadow-sm">
                       <Zap className="h-2.5 w-2.5" />+{m.waitAddedDays}d wait
@@ -272,7 +320,8 @@ export const PathwayDetailModal: React.FC<PathwayDetailModalProps> = ({
             </div>
 
             <p className="mt-1.5 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-700">
-              <strong>Reasoning:</strong> {evalT.whyNotDriving}
+              <strong>Reasoning:</strong> {evalT.whyNotDriving}{' '}
+              {hasAssumptionText(evalT.whyNotDriving) && <AssumptionBadge />}
             </p>
 
             <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
@@ -289,16 +338,27 @@ export const PathwayDetailModal: React.FC<PathwayDetailModalProps> = ({
                           : 'border-slate-200 bg-slate-50/70 opacity-75'
                     }`}
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-1">
                       <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900">
                         <Icon className="h-3.5 w-3.5 text-indigo-600" />
                         {card.title}
                       </span>
-                      {card.recommended && (
-                        <span className="rounded bg-emerald-600 px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">
-                          Best
+                      <div className="flex items-center gap-1">
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${
+                            card.sourceIsLive
+                              ? 'bg-indigo-600 text-white'
+                              : 'border border-slate-200 bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          {card.sourceBadge}
                         </span>
-                      )}
+                        {card.recommended && (
+                          <span className="rounded bg-emerald-600 px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">
+                            Best
+                          </span>
+                        )}
+                      </div>
                     </div>
                     <div className="mt-1.5 font-mono text-base font-extrabold text-slate-900">
                       {card.duration}
@@ -389,7 +449,10 @@ export const PathwayDetailModal: React.FC<PathwayDetailModalProps> = ({
                 </div>
                 {delay.bridgeDelayDays > 0 && (
                   <div className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
-                    <span className="font-medium text-amber-900">Bridge Buffer ({option.bridgeTag})</span>
+                    <span className="inline-flex items-center gap-1.5 font-medium text-amber-900">
+                      <span>Bridge Buffer ({option.bridgeTag})</span>
+                      <AssumptionBadge />
+                    </span>
                     <span className="font-mono font-bold text-amber-900">+{delay.bridgeDelayDays}d</span>
                   </div>
                 )}
