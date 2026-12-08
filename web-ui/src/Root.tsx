@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react';
 import App from './App';
 import TriageHome from './triage/TriageHome';
 import AgentStage from './stage/AgentStage';
+import Screening from './triage/Screening';
 
-// Default screen is the simple triage workspace. #/full = the detailed view, #/agents = Agents.
+// Default screen is the simple triage workspace. #/full = the detailed view, #/agents = Agents, #/screening = screening-day planner.
 export default function Root() {
   const [hash, setHash] = useState(window.location.hash);
   useEffect(() => {
@@ -19,5 +20,6 @@ export default function Root() {
         <AgentStage />
       </div>
     );
+  if (hash === '#/screening') return <Screening />;
   return <TriageHome />;
 }

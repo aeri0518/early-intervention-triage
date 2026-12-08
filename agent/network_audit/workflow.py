@@ -610,7 +610,8 @@ def assemble_brief(st: Any) -> str:
 def brief_assembler(ctx: Context, node_input: Any):
     doc = assemble_brief(ctx.state)
     ctx.state["brief_document"] = doc
-    return {"summary": "Assembled the 45-Day Pathway & Bottleneck Brief with traced paths, equity and the caregiver note.",
+    what = "the screening-day plan" if ctx.state.get("screening") else "traced paths, equity and the caregiver note"
+    return {"summary": f"Assembled the 45-Day Pathway & Bottleneck Brief with {what}.",
             "brief_document": doc}
 
 
@@ -633,10 +634,11 @@ def _gemini_nodes(model: Any = None) -> dict:
     context = LlmAgent(
         name="context_llm", model=model, tools=T.context_tools(),
         instruction=(
-            f"You gather network context for the audit in state {s.state}. Use the BigQuery tools read-only on dataset "
+            f"You gather network context for the audit in state {s.state}. Use the BigQuery tools read-only on project {s.project}, dataset "
             f"{s.dataset}: agency 45-day rates (idea_part_c_agency_performance), provider waitlists and bilingual flags "
             "(pediatric_and_ei_provider_directory). Note that limited_english_rate is 0 in every tract and must not be used, "
-            "and that NSCH rows are statewide strata. Reply in at most 5 sentences with numbers."),
+            "and that NSCH rows are statewide strata. Reply in at most 5 sentences with numbers. "
+            f"Always pass project_id='{s.project}' to BigQuery tools; do not call list_dataset_ids or guess other projects."),
     )
     proposer = LlmAgent(
         name="fix_proposer", model=model, output_schema=FixProposal,

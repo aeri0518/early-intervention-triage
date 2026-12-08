@@ -170,6 +170,7 @@ export default function TriageHome() {
             {decidedN}/{total} decided
           </span>
           <span className="rounded-md border border-amber-400 px-2.5 py-1 text-amber-800">Synthetic data</span>
+          <a href="#/screening" className="ml-2 text-teal-800 underline">Screening days</a>
           <a href="#/agents" className="ml-2 text-teal-800 underline">Agents</a>
           <a href="#/full" className="text-slate-500 underline">Full detail view</a>
         </div>
