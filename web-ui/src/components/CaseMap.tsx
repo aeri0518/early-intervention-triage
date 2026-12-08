@@ -18,7 +18,7 @@ interface CaseMapProps {
   chain: ReferralChain;
   selectedOption: CandidatePathwayOption | null;
   allProviders: ProviderNode[];
-  onAskMapsMcp: () => void;
+  onAskMapsMcp?: () => void;
 }
 
 function makeCircleDivIcon(label: string, bg: string, border: string, size = 28) {
@@ -492,14 +492,16 @@ export const CaseMap: React.FC<CaseMapProps> = ({
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={onAskMapsMcp}
-              className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-700 shadow-sm transition hover:bg-indigo-50"
-            >
-              <Sparkles className="h-3 w-3" />
-              Check DRIVE/WALK via Maps MCP Agent
-            </button>
+            {onAskMapsMcp && (
+              <button
+                type="button"
+                onClick={onAskMapsMcp}
+                className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-700 shadow-sm transition hover:bg-indigo-50"
+              >
+                <Sparkles className="h-3 w-3" />
+                Check DRIVE/WALK via Maps MCP Agent
+              </button>
+            )}
           </div>
 
           <div
