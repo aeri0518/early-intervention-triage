@@ -221,3 +221,35 @@ def test_insight_card_sets_route(client):
     s = _wait(client, rid)
     assert s["node_status"]["working_well_finder"] == "done"
     assert client.post("/api/audit/runs", json={"question": "abc", "insight_id": "nope"}).status_code == 404
+
+
+# ---------- Track 3: screening planner ----------
+
+def test_screening_plan(b):
+    from agent.network_audit import screening as S
+
+    out = S.compare_screening(b, n_days=5)
+    today, after = out["today"], out["after_fix"]
+    assert len(today["tracts"]) == 89 and sum(today["counts"].values()) == 89
+    assert all(x["status"] != "fix_first" and x["route_days"] <= 45 for x in today["selected"])
+    assert after["counts"]["fix_first"] <= today["counts"]["fix_first"]
+    p = b.providers().set_index("provider_id")
+    for hub in {x["eval_hub_id"] for x in today["selected"]}:
+        used = 5 * sum(x["eval_hub_id"] == hub for x in today["selected"])
+        assert used <= p.loc[hub, "monthly_slot_capacity"] - p.loc[hub, "active_waitlist_count"]
+    assert S.plan_screening(b, 5, referrals_per_day=1000)["selected"] == []
+
+
+def test_screening_question_runs_through_workflow():
+    with TestClient(app) as client:
+        run = client.post("/api/audit/runs", json={"question": "We have 3 screening days. Where should we go?"}).json()
+        for _ in range(100):
+            got = client.get(f"/api/audit/runs/{run['run_id']}").json()
+            if got["status"] not in ("running", "queued"):
+                break
+            time.sleep(0.2)
+        assert got["status"] == "completed", got
+        res = got["result"]
+        assert len(res["screening"]["today"]["selected"]) == 3
+        assert "## Screening-day plan" in res["brief_document"]
+        assert client.get("/api/audit/screening?days=2").status_code == 200

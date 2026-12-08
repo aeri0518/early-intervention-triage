@@ -34,13 +34,14 @@ from pydantic import BaseModel, Field
 
 from . import analysis as A
 from . import pathway as P
+from . import screening as S
 from . import tools as T
 from .config import get_settings
 from .data import get_backend
 
 log = logging.getLogger(__name__)
 
-INTENTS = ("why", "precheck", "replay", "working_well")
+INTENTS = ("why", "precheck", "replay", "working_well", "screening")
 FIX_TYPES = ("e_referral", "eval_slots", "vendor_credential", "clinic_e_referral")
 
 # Latest approved patch per state, for GET /api/audit/network-patch (Track 1 can also poll it).
@@ -50,9 +51,10 @@ PATCH_STORE: dict[str, dict] = {}
 # ---------- schemas shared by LLM nodes and offline nodes ----------
 
 class AuditPlan(BaseModel):
-    intent: Literal["why", "precheck", "replay", "working_well"] = Field(
+    intent: Literal["why", "precheck", "replay", "working_well", "screening"] = Field(
         description="why = find causes and the best fix; precheck = test a fix the user proposed; "
-                    "replay = compare a late and an on-time child; working_well = what is going right.")
+                    "replay = compare a late and an on-time child; working_well = what is going right; "
+                    "screening = where to hold mobile developmental screening days.")
     question: str = Field(description="The user's question restated in one sentence.")
     agency_id: Optional[str] = Field(default=None, description="SYN-PARTC-* agency to focus on, if named.")
     proposal_fix_type: Optional[Literal["e_referral", "eval_slots", "vendor_credential", "clinic_e_referral"]] = None
@@ -127,7 +129,9 @@ def offline_plan(text: str) -> dict:
     b = _b()
     t = text.lower()
     raw: dict[str, Any] = {"question": text.strip()}
-    if re.search(r"replay|compare|side by side|same clinic|split", t):
+    if re.search(r"screening (day|season|event|van)|mobile screening|where\b.*\bscreen\b", t):
+        raw["intent"] = "screening"
+    elif re.search(r"replay|compare|side by side|same clinic|split", t):
         raw["intent"] = "replay"
         p = A.parse_proposal(b, t)
         if p:
@@ -178,7 +182,8 @@ def _plan_summary(plan: dict) -> str:
     s = {"why": "Find what is driving late cases and test fixes.",
          "precheck": "Test the proposed fix before money moves.",
          "replay": "Replay a late child next to an on-time child.",
-         "working_well": "Find what is working and worth protecting."}[plan["intent"]]
+         "working_well": "Find what is working and worth protecting.",
+         "screening": "Choose screening days where a positive screen has a working pathway."}[plan["intent"]]
     if plan.get("proposal"):
         s += f" Proposal: {A.FIX_LABEL[plan['proposal']['fix_type']].lower()} at {A.short_id(plan['proposal']['node_id'])}."
     return s
@@ -231,7 +236,8 @@ def bottleneck_analyst(ctx: Context, node_input: Any):
     ctx.state["attempts"] = []
     ctx.state["findings_brief"] = (out["summary"] + " Flat waitlist sort: "
                                    + _as_dict(node_input).get("flat_baseline", {}).get("summary", ""))
-    route = {"why": "FIX", "precheck": "FIX", "replay": "REPLAY", "working_well": "WORKING"}[plan["intent"]]
+    route = {"why": "FIX", "precheck": "FIX", "replay": "REPLAY", "working_well": "WORKING",
+             "screening": "SCREEN"}[plan["intent"]]
     slim = {k: v for k, v in out.items() if k != "nodes"}
     slim["nodes"] = [n for n in out["nodes"] if n["label_kind"] != "healthy"]
     return Event(output=slim, route=route)
@@ -402,6 +408,13 @@ def working_well_finder(ctx: Context, node_input: Any):
     return out
 
 
+def screening_planner(ctx: Context, node_input: Any):
+    asked = re.search(r"(\d+)\s+(?:mobile\s+)?(?:screening\s+)?days?\b", str(ctx.state.get("question", "")).lower())
+    out = S.compare_screening(_b(), n_days=min(max(int(asked.group(1)), 1), 100) if asked else 5)
+    ctx.state["screening"] = out
+    return out
+
+
 # ---------- 5. pathway, travel guardrail and caregiver note ----------
 
 def _note_coordinator(ctx: Context) -> str | None:
@@ -468,6 +481,12 @@ def caregiver_note_check(ctx: Context, node_input: Any):
 
 # ---------- 6. brief ----------
 
+def _screening_line(s: dict) -> str:
+    picks = "; ".join(f"{x['county']} tract {x['tract']} ({x['status'].replace('_', ' ')})"
+                      for x in s["today"]["selected"])
+    return f"Screen now: {picks or 'no tract qualifies'}."
+
+
 def _brief_inputs(ctx: Context) -> str:
     st = ctx.state
     parts = [f"Question: {st.get('question', '')}", f"Findings: {st.get('findings_brief', '')}"]
@@ -484,6 +503,8 @@ def _brief_inputs(ctx: Context) -> str:
         parts.append(f"Replay: {st['replay']['summary']} {st['replay']['split_explanation']}")
     if st.get("working_well_summary"):
         parts.append(f"Working well: {st['working_well_summary']}")
+    if st.get("screening"):
+        parts.append(f"Screening plan: {st['screening']['summary']} {_screening_line(st['screening'])}")
     if st.get("pathway_brief"):
         parts.append(f"Traced paths: {st['pathway_brief']}")
     if st.get("travel_brief"):
@@ -517,6 +538,8 @@ def brief_writer(ctx: Context, node_input: Any):
         lines.append(st["replay"]["summary"] + " " + st["replay"]["split_explanation"])
     if st.get("working_well_summary"):
         lines.append(st["working_well_summary"])
+    if st.get("screening"):
+        lines.append(st["screening"]["summary"] + " " + _screening_line(st["screening"]))
     if st.get("pathway_brief"):
         lines.append(st["pathway_brief"])
     if st.get("travel_brief"):
@@ -568,6 +591,13 @@ def assemble_brief(st: Any) -> str:
         if st.get("travel_brief"):
             out.append(st["travel_brief"])
         out.append("")
+    sc = st.get("screening")
+    if sc:
+        out += ["## Screening-day plan", sc["summary"], "",
+                "| Tract | County | Status | Need | Route | Days |", "|---|---|---|---|---|---|"]
+        out += [f"| {x['tract']} | {x['county']} | {x['status'].replace('_', ' ')} | {x['need_score']:g} | "
+                f"{x['route']} | {x['route_days']:g} |" for x in sc["today"]["selected"]]
+        out += [""] + sc["today"]["assumptions"] + [""]
     note = st.get("caregiver_note")
     if note:
         out += [f"## Caregiver action note ({note['source']})", "", "### English", "", note["note"]["english"], "",
@@ -659,7 +689,9 @@ def build_workflow(llm_mode: str | None = None, model: Any = None) -> Workflow:
         (planner_out, chain_tracer), (planner_out, flat_baseline), (planner_out, ctx_node),
         (chain_tracer, gather), (flat_baseline, gather), (ctx_node, gather),
         (gather, bottleneck_analyst),
-        (bottleneck_analyst, {"FIX": proposer, "REPLAY": replay_builder, "WORKING": working_well_finder}),
+        (bottleneck_analyst, {"FIX": proposer, "REPLAY": replay_builder, "WORKING": working_well_finder,
+                              "SCREEN": screening_planner}),
+        (screening_planner, brief_prep),
         (proposer, fix_simulator),
         (fix_simulator, {"RETRY": proposer, "DONE": equity_auditor}),
         (equity_auditor, approval_gate),
@@ -698,6 +730,8 @@ NODE_INFO = [
      "does": "Finds a late and an on-time child from the same clinic and coordinator."},
     {"id": "working_well_finder", "kind": "tool", "title": "Working-well finder",
      "does": "Finds routes and capacity that work and should be protected."},
+    {"id": "screening_planner", "kind": "tool", "title": "Screening planner",
+     "does": "Picks screening days only where referrals can finish inside 45 days; compares with hub fixes."},
     {"id": "pathway_builder", "kind": "tool", "title": "Pathway builder",
      "does": "Traces the breached path and the <=45-day route hop by hop; runs the zero-vehicle travel guardrail."},
     {"id": "caregiver_note_writer", "kind": "llm", "title": "Caregiver note writer",
@@ -715,6 +749,7 @@ NODE_EDGES = [
     ["gather", "bottleneck_analyst", None],
     ["bottleneck_analyst", "fix_proposer", "FIX"], ["bottleneck_analyst", "replay_builder", "REPLAY"],
     ["bottleneck_analyst", "working_well_finder", "WORKING"],
+    ["bottleneck_analyst", "screening_planner", "SCREEN"], ["screening_planner", "brief_prep", None],
     ["fix_proposer", "fix_simulator", None],
     ["fix_simulator", "fix_proposer", "RETRY"], ["fix_simulator", "equity_auditor", "DONE"],
     ["equity_auditor", "approval_gate", None], ["approval_gate", "handoff_to_track1", None],

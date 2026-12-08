@@ -26,6 +26,7 @@ from pydantic import BaseModel, Field
 
 from . import analysis as A
 from . import pathway as P
+from . import screening as S
 from . import workflow as W
 from .config import get_settings
 from .data import get_backend
@@ -250,6 +251,7 @@ class RunManager:
             "brief": brief, "attempts": st.get("attempts", []), "best_fix": st.get("best_fix"),
             "ladder": st.get("ladder"), "equity": st.get("equity"), "network_patch": patch,
             "replay": st.get("replay"), "working_well": st.get("working_well_summary"),
+            "screening": st.get("screening"),
             "traced_paths": st.get("traced_paths"), "travel": st.get("travel_brief"),
             "caregiver_note": st.get("caregiver_note"), "brief_document": st.get("brief_document"),
         })
@@ -392,6 +394,12 @@ def replay(coordinator_id: Optional[str] = None):
 @router.get("/working-well")
 def working_well():
     return ok(A.working_well(get_backend()))
+
+
+@router.get("/screening")
+def screening(days: int = Query(5, ge=1, le=100), referrals_per_day: int = Query(5, ge=1, le=100)):
+    """Track 3: screening-day plan today and after the hub fixes."""
+    return ok(S.compare_screening(get_backend(), days, referrals_per_day))
 
 
 @router.get("/equity")

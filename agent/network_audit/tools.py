@@ -6,6 +6,7 @@ when the BigQuery backend is active, and plain function tools over the same anal
 from __future__ import annotations
 
 from . import analysis as A
+from . import screening as S
 from .config import get_settings
 from .data import get_backend
 
@@ -35,6 +36,19 @@ def simulate_fix(fix_type: str, node_id: str) -> dict:
     return out
 
 
+def plan_screening_days(n_days: int = 5, referrals_per_day: int = 5, apply_fix: bool = False) -> dict:
+    """Chooses neighborhoods for mobile screening days that have a working 45-day pathway.
+
+    Args:
+      n_days: screening days available this season.
+      referrals_per_day: assumed referrals each screening day produces.
+      apply_fix: True to plan as if the routing hubs had switched to e-referral.
+    """
+    out = S.plan_screening(get_backend(), n_days, referrals_per_day, apply_fix)
+    out.pop("tracts")
+    return out
+
+
 def _bq_auth_headers(_ctx=None) -> dict[str, str]:
     import google.auth
     import google.auth.transport.requests
@@ -59,7 +73,7 @@ def bigquery_mcp_toolset():
 
 
 def context_tools() -> list:
-    tools: list = [get_agency_rates, get_data_guardrails]
+    tools: list = [get_agency_rates, get_data_guardrails, plan_screening_days]
     if get_settings().backend == "bigquery":
         tools.append(bigquery_mcp_toolset())
     return tools
