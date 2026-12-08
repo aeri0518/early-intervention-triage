@@ -38,6 +38,12 @@ export function addDaysFormatted(isoDate: string, days: number): string {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+export const FALLBACK_RELAXED_TAG = 'Fallback route (filters relaxed)';
+
+export function isRealBridgeAssumption(bridgeTag?: string): boolean {
+  return Boolean(bridgeTag && bridgeTag !== FALLBACK_RELAXED_TAG);
+}
+
 export const TRANSPORT_ASSUMPTIONS = {
   urbanRoadFactor: 1.28,
   ruralRoadFactor: 1.22,
@@ -180,6 +186,10 @@ export function estimateTravelMetric(
     walkSource,
     source,
     transitNote,
+    distanceSource: hasLiveDist ? 'google_maps_mcp' : 'haversine_estimate',
+    distanceMethodLabel: hasLiveDist
+      ? 'Maps distance'
+      : `straight-line x${roadFactor} (${isUrban ? 'Bronx' : 'elsewhere'}), estimate`,
   };
 }
 
@@ -253,6 +263,8 @@ function buildOptionObject(params: {
   vn: ProviderNode;
   prefs: MatchingPreferences;
   faxEdgeSet: Set<string>;
+  eportalPairWaits: Map<string, number[]>;
+  eportalIncomingWaits: Map<string, number[]>;
   bridgeDelayDays: number;
   isFallbackBridge: boolean;
   bridgeTag?: string;
@@ -266,6 +278,8 @@ function buildOptionObject(params: {
     vn,
     prefs,
     faxEdgeSet,
+    eportalPairWaits,
+    eportalIncomingWaits,
     bridgeDelayDays,
     isFallbackBridge,
     bridgeTag,
@@ -279,9 +293,25 @@ function buildOptionObject(params: {
 
   const homeLat = chain.tract_lat;
   const homeLon = chain.tract_lon;
+  const clinicStraightKm = haversineKm(homeLat, homeLon, cl.latitude, cl.longitude);
   const evalStraightKm = haversineKm(homeLat, homeLon, ev.latitude, ev.longitude);
   const vendorStraightKm = haversineKm(homeLat, homeLon, vn.latitude, vn.longitude);
   const coordStraightKm = haversineKm(homeLat, homeLon, co.latitude, co.longitude);
+
+  const clinicTravel = estimateTravelMetric(
+    clinicStraightKm,
+    chain.county_name,
+    chain.tract_no_vehicle_pct,
+    undefined,
+    prefs.teleAssessmentOk
+  );
+  const coordTravel = estimateTravelMetric(
+    coordStraightKm,
+    chain.county_name,
+    chain.tract_no_vehicle_pct,
+    undefined,
+    prefs.teleAssessmentOk
+  );
 
   const evalOverride =
     liveMapsOverride && liveMapsOverride.providerId === ev.provider_id ? liveMapsOverride : undefined;
@@ -320,12 +350,13 @@ function buildOptionObject(params: {
   const avoidsFax = !faxEdgeSet.has(`${co.provider_id}->${ev.provider_id}`);
 
   const clockScore = Math.max(0, Math.min(100, ((45 - totalDays) / 30) * 100));
+  // Ranking rule (Lead, 12-08): longer vendor trips cost more. Added on top of the family-travel penalty.
   const distPenalty =
-    evalTravel.recommendedMode === 'walk' || evalTravel.recommendedMode === 'public_transit'
+    (evalTravel.recommendedMode === 'walk' || evalTravel.recommendedMode === 'public_transit'
       ? Math.min(25, maxFamilyKm * 0.8)
       : prefs.teleAssessmentOk
         ? Math.min(45, maxFamilyKm * 0.14)
-        : Math.min(100, maxFamilyKm * 0.55);
+        : Math.min(100, maxFamilyKm * 0.55)) + Math.min(30, vendorTravel.distanceKm * 0.05);
   const distScore = Math.max(12, 100 - distPenalty);
   const reliabilityScore =
     (avoidsFax ? 60 : 25) +
@@ -345,6 +376,45 @@ function buildOptionObject(params: {
 
   const daysSavedVsCurrent = chain.total_wait_days - totalDays;
 
+  const clinicKm = clinicTravel.distanceKm;
+  const coordKm = coordTravel.distanceKm;
+  const evalKm = evalTravel.distanceKm;
+  const vendKm = vendorTravel.distanceKm;
+
+  const meanOf = (arr?: number[]): number | null =>
+    arr && arr.length > 0 ? arr.reduce((sum, v) => sum + v, 0) / arr.length : null;
+
+  const resolveHopEdge = (
+    fromId: string,
+    toId: string
+  ): { edgeStatus: 'observed' | 'assumed'; observedMeanWaitDays: number | null } => {
+    const pairArr = eportalPairWaits.get(`${fromId}->${toId}`);
+    if (pairArr && pairArr.length > 0) {
+      return { edgeStatus: 'observed', observedMeanWaitDays: meanOf(pairArr) };
+    }
+    return { edgeStatus: 'assumed', observedMeanWaitDays: meanOf(eportalIncomingWaits.get(toId)) };
+  };
+
+  const hop1Edge = resolveHopEdge(cl.provider_id, co.provider_id);
+  const hop2Edge = resolveHopEdge(co.provider_id, ev.provider_id);
+  const hop3Edge = resolveHopEdge(ev.provider_id, vn.provider_id);
+
+  const totalWithoutAssumptionDays =
+    hop1Edge.observedMeanWaitDays !== null &&
+    hop2Edge.observedMeanWaitDays !== null &&
+    hop3Edge.observedMeanWaitDays !== null
+      ? Math.round(
+          (hop1Edge.observedMeanWaitDays +
+            hop2Edge.observedMeanWaitDays +
+            hop3Edge.observedMeanWaitDays) *
+            10
+        ) / 10
+      : null;
+
+  const hop1Far = clinicKm > 50 || coordKm > 50;
+  const hop2Far = evalKm > 50;
+  const hop3Far = vendKm > 50;
+
   const timeline: AccessTimelineMilestone[] = [
     {
       stepNumber: 0,
@@ -355,6 +425,8 @@ function buildOptionObject(params: {
       calendarDate: addDaysFormatted(chain.referral_date, 0),
       waitAddedDays: 0,
       channel: 'ehr_electronic_portal',
+      distanceLabel: `Clinic ${clinicKm} km`,
+      farForZeroVehicle: clinicKm > 50,
       status: 'start',
       detail: `Pediatric screen for ${chain.concern_domain} (${chain.child_age_months}m toddler).`,
     },
@@ -367,8 +439,11 @@ function buildOptionObject(params: {
       calendarDate: addDaysFormatted(chain.referral_date, hop1d),
       waitAddedDays: hop1d,
       channel: 'ehr_electronic_portal',
+      edgeStatus: hop1Edge.edgeStatus,
+      distanceLabel: `Clinic ${clinicKm} km · Coord ${coordKm} km`,
+      farForZeroVehicle: hop1Far,
       status: 'intake',
-      detail: `Replaces paper_fax with e-portal packet + pre-verified Medicaid & language slots.`,
+      detail: `Modelled e-portal packet checking listed Medicaid & language flags.`,
     },
     {
       stepNumber: 2,
@@ -379,6 +454,9 @@ function buildOptionObject(params: {
       calendarDate: addDaysFormatted(chain.referral_date, hop1d + hop2d),
       waitAddedDays: hop2d,
       channel: 'ehr_electronic_portal',
+      edgeStatus: hop2Edge.edgeStatus,
+      distanceLabel: `Eval Hub ${evalKm} km`,
+      farForZeroVehicle: hop2Far,
       status: 'eval_access',
       detail: `Access mode: ${evalTravel.recommendedModeLabel}${
         bridgeTag ? ` · Bridge: ${bridgeTag}` : ''
@@ -393,6 +471,9 @@ function buildOptionObject(params: {
       calendarDate: addDaysFormatted(chain.referral_date, totalDays),
       waitAddedDays: hop3d,
       channel: 'ehr_electronic_portal',
+      edgeStatus: hop3Edge.edgeStatus,
+      distanceLabel: `Vendor ${vendKm} km`,
+      farForZeroVehicle: hop3Far,
       status: 'ifsp_start',
       detail:
         totalDays <= 45
@@ -430,18 +511,29 @@ function buildOptionObject(params: {
     totalDays <= 45
       ? `Accessible by Day ${totalDays} (${addDaysFormatted(chain.referral_date, totalDays)}) — ${
           45 - totalDays
-        }d under the 45-day federal limit${daysSavedVsCurrent > 0 ? `, cutting ${daysSavedVsCurrent}d of delay` : ''}.`
-      : `Quickest available fallback (${totalDays}d; Exceeds 45 days by ${totalDays - 45}) — saves ${Math.max(0, daysSavedVsCurrent)}d vs current chain; Supervisor Expedite Override (assumption).`
+        }d under the 45-day federal limit${
+          daysSavedVsCurrent > 0 ? `, modelled ${daysSavedVsCurrent}d shorter than the observed chain` : ''
+        }.`
+      : `Quickest available fallback (${totalDays}d; Exceeds 45 days by ${totalDays - 45}) — modelled ${Math.max(
+          0,
+          daysSavedVsCurrent
+        )}d shorter than the observed chain; Supervisor Expedite Override (assumption).`
   );
   whyRecommended.push(`Best Access Mode: ${evalTravel.recommendedModeLabel} (${evalTravel.whyNotDriving})`);
   if (ev.accepts_medicaid && vn.accepts_medicaid && co.accepts_medicaid) {
-    whyRecommended.push('100% Medicaid & Part C vendor verified across all steps — eliminates Hop-4 credential bounces.');
+    whyRecommended.push('Medicaid and Part C enrolment listed in the data.');
   }
   if (ev.bilingual_services_listed && vn.bilingual_services_listed) {
-    whyRecommended.push('Certified bilingual specialists at both Eval Hub & Therapy Vendor.');
+    whyRecommended.push('Bilingual services listed at both Eval Hub and Therapy Vendor.');
   } else if (bridgeTag) {
     whyRecommended.push(
-      `Imperfect-match bridge applied: ${bridgeTag}${bridgeDelayDays > 0 ? ` (+${bridgeDelayDays}d assumption buffer included in timeline)` : ' (assumption)'}.`
+      `Imperfect-match bridge applied: ${bridgeTag}${
+        bridgeDelayDays > 0
+          ? ` (+${bridgeDelayDays}d assumption buffer included in timeline)`
+          : isRealBridgeAssumption(bridgeTag)
+            ? ' (assumption)'
+            : ''
+      }.`
     );
   }
   if (avoidsFax) {
@@ -469,10 +561,21 @@ function buildOptionObject(params: {
     isFallbackBridge,
     bridgeTag,
     totalExpectedDays: totalDays,
+    totalWithoutAssumptionDays,
+    hasAssumedHop:
+      hop1Edge.edgeStatus === 'assumed' ||
+      hop2Edge.edgeStatus === 'assumed' ||
+      hop3Edge.edgeStatus === 'assumed',
+    assumedHopCount: [hop1Edge, hop2Edge, hop3Edge].filter((e) => e.edgeStatus === 'assumed').length,
+    roadDistanceMethodLabel: evalTravel.distanceMethodLabel,
     headroomUnder45d: 45 - totalDays,
     daysSavedVsCurrent,
-    evalHubKm: evalTravel.distanceKm,
-    vendorKm: vendorTravel.distanceKm,
+    clinicKm,
+    coordKm,
+    clinicStraightKm,
+    vendorStraightKm,
+    evalHubKm: evalKm,
+    vendorKm: vendKm,
     maxFamilyTravelKm: maxFamilyKm,
     evalTravel,
     vendorTravel,
@@ -492,30 +595,42 @@ function buildOptionObject(params: {
         from: cl,
         to: co,
         channel: 'ehr_electronic_portal',
+        edgeStatus: hop1Edge.edgeStatus,
+        observedMeanWaitDays: hop1Edge.observedMeanWaitDays,
         waitDays: hop1d,
         cumulativeDays: hop1d,
         action: 'Electronic Part C intake packet + Medicaid/language pre-check',
-        distanceFromHomeKm: coordStraightKm,
+        fromDistanceFromHomeKm: clinicKm,
+        distanceFromHomeKm: coordKm,
+        farForZeroVehicle: hop1Far,
       },
       {
         hop: 2,
         from: co,
         to: ev,
         channel: 'ehr_electronic_portal',
+        edgeStatus: hop2Edge.edgeStatus,
+        observedMeanWaitDays: hop2Edge.observedMeanWaitDays,
         waitDays: hop2d,
         cumulativeDays: hop1d + hop2d,
         action: `Evaluation via ${evalTravel.recommendedModeLabel}`,
-        distanceFromHomeKm: evalTravel.distanceKm,
+        fromDistanceFromHomeKm: coordKm,
+        distanceFromHomeKm: evalKm,
+        farForZeroVehicle: hop2Far,
       },
       {
         hop: 3,
         from: ev,
         to: vn,
         channel: 'ehr_electronic_portal',
+        edgeStatus: hop3Edge.edgeStatus,
+        observedMeanWaitDays: hop3Edge.observedMeanWaitDays,
         waitDays: hop3d,
         cumulativeDays: totalDays,
         action: `Initial IFSP sign-off & therapy start (${vendorTravel.recommendedModeLabel})`,
-        distanceFromHomeKm: vendorTravel.distanceKm,
+        fromDistanceFromHomeKm: evalKm,
+        distanceFromHomeKm: vendKm,
+        farForZeroVehicle: hop3Far,
       },
     ],
     timeline,
@@ -542,10 +657,26 @@ export function matchProviderPathways(
   const vendors = providers.filter((p) => p.node_role === 'EI_Therapy_Vendor');
 
   const faxEdgeSet = new Set<string>();
+  const eportalPairWaits = new Map<string, number[]>();
+  const eportalIncomingWaits = new Map<string, number[]>();
   for (const c of stateData.chains) {
     for (const h of c.hops) {
       if (h.transmission_channel === 'paper_fax') {
         faxEdgeSet.add(`${h.source_id}->${h.target_id}`);
+      } else if (h.transmission_channel === 'ehr_electronic_portal') {
+        const pairKey = `${h.source_id}->${h.target_id}`;
+        const existingPair = eportalPairWaits.get(pairKey);
+        if (existingPair) {
+          existingPair.push(h.handoff_wait_days);
+        } else {
+          eportalPairWaits.set(pairKey, [h.handoff_wait_days]);
+        }
+        const existingTarget = eportalIncomingWaits.get(h.target_id);
+        if (existingTarget) {
+          existingTarget.push(h.handoff_wait_days);
+        } else {
+          eportalIncomingWaits.set(h.target_id, [h.handoff_wait_days]);
+        }
       }
     }
   }
@@ -588,21 +719,22 @@ export function matchProviderPathways(
       (!prefs.requireBilingual || vn.bilingual_services_listed)
   );
 
-  let over45dExcluded = 0;
-  let teleOffHiddenExcluded = 0;
+  const over45PairSet = new Set<string>();
+  const teleOffHiddenPairSet = new Set<string>();
   const rawOptions: Omit<CandidatePathwayOption, 'rank' | 'badge'>[] = [];
 
   for (const cl of candClinics) {
     for (const co of eligibleCoords) {
       for (const ev of eligibleEvals) {
         for (const vn of eligibleVendors) {
+          const pairKey = `${ev.provider_id}__${vn.provider_id}`;
           const hop1d = Math.max(4, co.median_internal_wait_days);
           const hop2d = Math.max(8, ev.median_internal_wait_days);
           const hop3d = Math.max(5, vn.median_internal_wait_days);
           const totalDays = hop1d + hop2d + hop3d;
 
           if (totalDays > 45) {
-            over45dExcluded++;
+            over45PairSet.add(pairKey);
             continue;
           }
 
@@ -614,6 +746,8 @@ export function matchProviderPathways(
             vn,
             prefs,
             faxEdgeSet,
+            eportalPairWaits,
+            eportalIncomingWaits,
             bridgeDelayDays: 0,
             isFallbackBridge: false,
             liveMapsOverride,
@@ -621,7 +755,7 @@ export function matchProviderPathways(
 
           // When coordinator disables Tele-Eval, hide only routes that needed long car travel (never hide Bronx MTA transit/walk)
           if (!prefs.teleAssessmentOk && candidateOption.zeroVehicleGuardrail) {
-            teleOffHiddenExcluded++;
+            teleOffHiddenPairSet.add(pairKey);
             continue;
           }
 
@@ -630,6 +764,8 @@ export function matchProviderPathways(
       }
     }
   }
+  const over45dExcluded = over45PairSet.size;
+  const teleOffHiddenExcluded = teleOffHiddenPairSet.size;
 
   rawOptions.sort((a, b) => {
     if (b.matchScore !== a.matchScore) return b.matchScore - a.matchScore;
@@ -691,7 +827,7 @@ export function matchProviderPathways(
           ? 'Certified Medical Interpreter Bridge (+2d)'
           : candTotalDays > 45
             ? 'Supervisor Expedite Override'
-            : 'Fallback route (filters relaxed)';
+            : FALLBACK_RELAXED_TAG;
 
         fallbackCandidates.push(
           buildOptionObject({
@@ -702,6 +838,8 @@ export function matchProviderPathways(
             vn,
             prefs,
             faxEdgeSet,
+            eportalPairWaits,
+            eportalIncomingWaits,
             bridgeDelayDays: bridgeDelay,
             isFallbackBridge: true,
             bridgeTag: computedBridgeTag,
@@ -767,7 +905,10 @@ export function matchProviderPathways(
         whatIsImperfect: 'No hard constraint conflicts — Medicaid, Bilingual, 45d clock, and local access all clear cleanly.',
         agentSolutionSummary: `Route electronically through ${cleanOrgName(best.coordinator.name)} to ${cleanOrgName(
           best.evalHub.name
-        )} (${best.evalTravel.recommendedModeLabel}). Cuts ${Math.max(0, best.daysSavedVsCurrent)}d off the historical wait.`,
+        )} (${best.evalTravel.recommendedModeLabel}). Modelled ${Math.max(
+          0,
+          best.daysSavedVsCurrent
+        )}d shorter than the observed chain.`,
         quickestAccessDays: best.totalExpectedDays,
         isAssumedTargetDays: false,
         exceeds45ByDays: 0,
@@ -790,7 +931,11 @@ export function matchProviderPathways(
         );
       }
       if (best.isFallbackBridge && best.bridgeTag) {
-        imperfectReasons.push(`Strict filters yielded 0 in-person matches — bridged via ${best.bridgeTag}`);
+        imperfectReasons.push(
+          !prefs.teleAssessmentOk
+            ? `All in-person routes needed long car travel (Tele-Eval off) — bridged via ${best.bridgeTag}`
+            : `Strict filters yielded 0 in-person matches — bridged via ${best.bridgeTag}`
+        );
       }
       if (overBy > 0) {
         imperfectReasons.push(`Exceeds 45 days by ${overBy}`);
@@ -810,10 +955,10 @@ export function matchProviderPathways(
           best.zeroVehicleGuardrail && prefs.teleAssessmentOk
             ? `Do NOT force a ${best.evalTravel.driveMinutes}-min car trip. Book ${cleanOrgName(
                 best.evalHub.name
-              )} electronically for Day ${best.timeline[2].dayOffset} using Tele-Assessment or Home-Based EI dispatch (0 min family travel), cutting ${Math.max(
+              )} electronically for Day ${best.timeline[2].dayOffset} using Tele-Assessment or Home-Based EI dispatch (0 min family travel), modelled ${Math.max(
                 0,
                 best.daysSavedVsCurrent
-              )}d of delay.`
+              )}d shorter than the observed chain.`
             : `Use ${cleanOrgName(best.evalHub.name)} with ${best.bridgeTag ?? 'direct e-portal override'} to hit Day ${
                 best.totalExpectedDays
               } access (${
@@ -822,7 +967,12 @@ export function matchProviderPathways(
         quickestAccessDays: best.totalExpectedDays,
         isAssumedTargetDays: false,
         exceeds45ByDays: overBy,
-        hasAssumptions: Boolean(best.isFallbackBridge || overBy > 0 || usesTransportAssumption),
+        hasAssumptions: Boolean(
+          isRealBridgeAssumption(best.bridgeTag) ||
+            best.delayBreakdown.bridgeDelayDays > 0 ||
+            overBy > 0 ||
+            usesTransportAssumption
+        ),
         delayCutDays: Math.max(0, best.daysSavedVsCurrent),
         recommendedTransportMode: best.evalTravel.recommendedMode,
         recommendedTransportLabel: best.evalTravel.recommendedModeLabel,
@@ -888,11 +1038,18 @@ export function generateCaregiverNote(
   const deadlineTailEs =
     option.headroomUnder45d >= 0
       ? `${option.headroomUnder45d} días antes del límite federal de 45 días.`
-      : `supera el limite de 45 dias por ${over45By} dias.`;
+      : `supera el límite de 45 días por ${over45By} días.`;
+
+  const medicaidLangEn = `Medicaid${
+    option.bilingualVerified ? ' and language support are' : ' is'
+  } listed in the provider data; your coordinator will confirm.`;
+  const medicaidLangEs = `Medicaid${
+    option.bilingualVerified ? ' y el apoyo bilingüe figuran' : ' figura'
+  } en los datos del proveedor; su coordinador lo confirmará.`;
 
   const en = [
     `Hello — here is your child's ${stateName} Early Intervention (IDEA Part C) plan for ${chain.concern_domain}:`,
-    `1. Intake Confirmed (by ${option.timeline[1].calendarDate}, Day ${option.steps[0].cumulativeDays}): ${coordName} is sending your referral electronically (no paper fax delays). Medicaid and language support are verified.`,
+    `1. Intake Confirmed (by ${option.timeline[1].calendarDate}, Day ${option.steps[0].cumulativeDays}): ${coordName} is sending your referral electronically (no paper fax delays). ${medicaidLangEn}`,
     `2. Free Developmental Evaluation (by ${option.timeline[2].calendarDate}, Day ${option.steps[1].cumulativeDays}): Scheduled with ${evalName} [Synthetic]. ${travelLineEn}`,
     `3. Therapy & Family Service Plan (by ${option.timeline[3].calendarDate}, Day ${option.totalExpectedDays}): ${vendorName} [Synthetic] will begin sessions — ${deadlineTailEn}`,
     chain.age_out_risk
@@ -902,7 +1059,7 @@ export function generateCaregiverNote(
 
   const es = [
     `Hola — aquí está el plan de Intervención Temprana de ${stateName} (IDEA Parte C) para su hijo/a (${chain.concern_domain}):`,
-    `1. Registro Confirmado (para el ${option.timeline[1].calendarDate}, Día ${option.steps[0].cumulativeDays}): ${coordName} enviará su referencia electrónicamente (sin retrasos por fax). Medicaid y el apoyo bilingüe están verificados.`,
+    `1. Registro Confirmado (para el ${option.timeline[1].calendarDate}, Día ${option.steps[0].cumulativeDays}): ${coordName} enviará su referencia electrónicamente (sin retrasos por fax). ${medicaidLangEs}`,
     `2. Evaluación Gratuita del Desarrollo (para el ${option.timeline[2].calendarDate}, Día ${option.steps[1].cumulativeDays}): Programada con ${evalName} [Synthetic]. ${travelLineEs}`,
     `3. Terapia y Plan Familiar IFSP (para el ${option.timeline[3].calendarDate}, Día ${option.totalExpectedDays}): ${vendorName} [Synthetic] iniciará las sesiones — ${deadlineTailEs}`,
     chain.age_out_risk
@@ -916,7 +1073,7 @@ export function generateCaregiverNote(
       : `Coordinator-Approved <=45-Day Provider Pathway (${option.badge})`;
   const ceilingSummary =
     over45By > 0 ? `Exceeds 45 days by ${over45By}` : `${option.headroomUnder45d}d under 45-day ceiling`;
-  const bridgeAssumptionLine = option.bridgeTag
+  const bridgeAssumptionLine = isRealBridgeAssumption(option.bridgeTag)
     ? `\n- **Assumption:** ${option.bridgeTag} - Not in the dataset; coordinator must confirm with the lead agency.`
     : '';
   const walkSourceNote =
@@ -940,19 +1097,39 @@ export function generateCaregiverNote(
 
 ## 2. ${pathwaySectionHeading}
 - **Accessible Timeline:** Intake by **${option.timeline[1].calendarDate}** (Day ${option.steps[0].cumulativeDays}) → Evaluation by **${option.timeline[2].calendarDate}** (Day ${option.steps[1].cumulativeDays}) → Initial IFSP by **${option.timeline[3].calendarDate}** (Day ${option.totalExpectedDays})
-- **Delay Eliminated:** **${option.delayBreakdown.netDaysSaved} days saved** (${ceilingSummary})${bridgeAssumptionLine}
+- **Modelled difference vs observed chain:** **${option.delayBreakdown.netDaysSaved} days** (route modelled from node medians; not observed; ${ceilingSummary})${bridgeAssumptionLine}
 - **Recommended Access Mode:** **${option.evalTravel.recommendedModeLabel}**
   - Public Transit: ${option.evalTravel.transitAvailable ? `${option.evalTravel.transitModeLabel} (~${option.evalTravel.transitMinutes} min (Estimate, not from Maps MCP))` : 'No direct public transit (Estimate, not from Maps MCP)'}
   - Walk: ${option.evalTravel.walkMinutes !== null ? `${option.evalTravel.walkMinutes} min (${walkSourceNote})` : `Not walkable (>10 km) (${walkSourceNote})`}
   - Drive: ${option.evalTravel.distanceKm} km (~${option.evalTravel.driveMinutes} min, ${driveSourceNote})
   - Why this mode: ${option.evalTravel.whyNotDriving}
-- **Medicaid Verified:** ${option.medicaidVerified ? 'Yes' : 'No'} · **Bilingual Verified:** ${option.bilingualVerified ? 'Yes' : 'No'} · **Part C Enrolled:** ${option.partCVerified ? 'Yes' : 'No'}
+- **Medicaid Listed in Data:** ${option.medicaidVerified ? 'Yes' : 'No'} · **Bilingual Listed in Data:** ${option.bilingualVerified ? 'Yes' : 'No'} · **Part C Enrolled in Data:** ${option.partCVerified ? 'Yes' : 'No'}
 
 ### Provider Sequence
-1. **Origin Clinic:** ${option.clinic.name} (\`${option.clinic.provider_id}\`)
-2. **Intake Coordinator:** ${option.coordinator.name} (\`${option.coordinator.provider_id}\`) — ${option.steps[0].waitDays}d via \`ehr_electronic_portal\`
-3. **Evaluation Hub:** ${option.evalHub.name} (\`${option.evalHub.provider_id}\`) — ${option.steps[1].waitDays}d via \`ehr_electronic_portal\`
-4. **Therapy Vendor:** ${option.therapyVendor.name} (\`${option.therapyVendor.provider_id}\`) — ${option.steps[2].waitDays}d via \`ehr_electronic_portal\`
+- **Total with the assumption:** ${option.totalExpectedDays} days
+- **Total without the assumption:** ${
+    option.totalWithoutAssumptionDays !== null
+      ? `${option.totalWithoutAssumptionDays} days`
+      : 'not computable from the edge data'
+  }
+1. **Origin Clinic:** ${option.clinic.name} (\`${option.clinic.provider_id}\`) — Clinic ${option.clinicKm} km${
+    option.clinicKm > 50 ? ' *(far for a zero-vehicle family)*' : ''
+  }
+2. **Intake Coordinator:** ${option.coordinator.name} (\`${option.coordinator.provider_id}\`) — ${
+    option.steps[0].waitDays
+  }d via \`ehr_electronic_portal (${option.steps[0].edgeStatus})\` · Clinic ${option.clinicKm} km / Coord ${
+    option.coordKm
+  } km${option.steps[0].farForZeroVehicle ? ' *(far for a zero-vehicle family)*' : ''}
+3. **Evaluation Hub:** ${option.evalHub.name} (\`${option.evalHub.provider_id}\`) — ${
+    option.steps[1].waitDays
+  }d via \`ehr_electronic_portal (${option.steps[1].edgeStatus})\` · Eval Hub ${option.evalHubKm} km${
+    option.steps[1].farForZeroVehicle ? ' *(far for a zero-vehicle family)*' : ''
+  }
+4. **Therapy Vendor:** ${option.therapyVendor.name} (\`${option.therapyVendor.provider_id}\`) — ${
+    option.steps[2].waitDays
+  }d via \`ehr_electronic_portal (${option.steps[2].edgeStatus})\` · Vendor ${option.vendorKm} km${
+    option.steps[2].farForZeroVehicle ? ' *(far for a zero-vehicle family)*' : ''
+  }
 
 ## 3. Caregiver Action Note (English)
 ${en}

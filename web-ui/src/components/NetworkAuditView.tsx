@@ -14,27 +14,22 @@ import {
 } from 'lucide-react';
 import type { StateBundle } from '../types';
 import { cleanOrgName } from '../lib/routingEngine';
+import { MODELLED_COUNTERFACTUAL_RULE, rankCoordinatorsByModelledImpact } from '../lib/modelRule';
 
 interface NetworkAuditViewProps {
   stateData: StateBundle;
   onJumpToCase: (caseId: string) => void;
 }
 
-export const MODELLED_COUNTERFACTUAL_RULE =
-  'Modelled: paper_fax handoffs cut to 62% (minimum 6 days), re-referral bounces removed. Not observed.';
-
 export const NetworkAuditView: React.FC<NetworkAuditViewProps> = ({
   stateData,
   onJumpToCase,
 }) => {
   // Default select the #1 highest-impact effort (most child-days saved)
-  const rankedCoordinators = useMemo(() => {
-    return [...stateData.coordinator_audit].sort(
-      (a, b) =>
-        b.counterfactual_child_days_saved - a.counterfactual_child_days_saved ||
-        b.counterfactual_rescued_episodes - a.counterfactual_rescued_episodes
-    );
-  }, [stateData.coordinator_audit]);
+  const rankedCoordinators = useMemo(
+    () => rankCoordinatorsByModelledImpact(stateData.coordinator_audit),
+    [stateData.coordinator_audit]
+  );
 
   const [selectedHubIds, setSelectedHubIds] = useState<string[]>(() =>
     rankedCoordinators[0] ? [rankedCoordinators[0].provider_id] : []
@@ -53,6 +48,7 @@ export const NetworkAuditView: React.FC<NetworkAuditViewProps> = ({
 
   const simTotals = useMemo(() => {
     const chosen = rankedCoordinators.filter((c) => selectedHubIds.includes(c.provider_id));
+    // Adding rescued counts across selected hubs assumes each chain passes through exactly one of the four coordinators (true in NY: 11 each).
     const rescued = chosen.reduce((acc, c) => acc + c.counterfactual_rescued_episodes, 0);
     const daysSaved = chosen.reduce((acc, c) => acc + c.counterfactual_child_days_saved, 0);
     const baselineCompliant = stateData.kpis.total_chains - stateData.kpis.breached_45d_chains;
@@ -233,7 +229,7 @@ export const NetworkAuditView: React.FC<NetworkAuditViewProps> = ({
                           </span>
                         </div>
                         <div className="mt-0.5 font-mono text-[10px] text-amber-700">
-                          {hub.provider_id} · {hub.city}, NY · [Synthetic] · Internal Wait:{' '}
+                          {hub.provider_id} · {hub.county_name}, {stateData.state_code} · [Synthetic] · Internal Wait:{' '}
                           <strong className="text-slate-900">{hub.median_internal_wait_days}d</strong> (looks healthy
                           in flat SQL!)
                         </div>
@@ -269,7 +265,10 @@ export const NetworkAuditView: React.FC<NetworkAuditViewProps> = ({
                     <div>
                       <div className="flex justify-between text-[10px] font-semibold text-emerald-700">
                         <span>Modelled Mean Wait</span>
-                        <span className="font-mono">{hub.counterfactual_new_mean_wait_d}d (≤45d)</span>
+                        <span className="font-mono">
+                          {hub.counterfactual_new_mean_wait_d}d{' '}
+                          {hub.counterfactual_new_mean_wait_d <= 45 ? '(<=45d)' : '(>45d)'}
+                        </span>
                       </div>
                       <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100">
                         <div
@@ -428,9 +427,9 @@ export const NetworkAuditView: React.FC<NetworkAuditViewProps> = ({
 
           <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-[11px] leading-relaxed text-slate-700">
             <strong>{stateData.state_name} Insight:</strong> Both urban high-zero-vehicle neighborhoods (Bronx up to{' '}
-            <strong>86.2%</strong> no-car) and rural North Country / Delaware tracts experience multi-hop delays.
-            Re-routing closes the 45-day clock, while our zero-vehicle guardrail ensures families aren&rsquo;t pushed
-            into unreachable multi-county trips without tele-assessment or home-based therapy.
+            <strong>86.2%</strong> no-car) and rural North Country / Delaware tracts experience multi-hop delays. Under
+            the model, re-routing would bring these chains within 45 days; the zero-vehicle guardrail flags unreachable
+            trips.
           </div>
         </section>
 
@@ -481,7 +480,7 @@ export const NetworkAuditView: React.FC<NetworkAuditViewProps> = ({
               <strong>Data Traps Handled Honestly:</strong> ACS <span className="font-mono">limited_english_rate</span>{' '}
               is <span className="font-mono">0.0</span> across all {stateData.kpis.zero_lep_tracts_count}{' '}
               {stateData.state_code} tracts, so our matching engine relies on NSCH language disparity context +
-              provider-level <span className="font-mono">bilingual_services_listed</span> verification instead.
+              provider-level <span className="font-mono">bilingual_services_listed</span> flags instead.
             </span>
           </div>
         </section>

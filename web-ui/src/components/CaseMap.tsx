@@ -60,15 +60,12 @@ export const CaseMap: React.FC<CaseMapProps> = ({
       scrollWheelZoom: false,
     });
 
-    // Public Domain US Government basemap (USGS The National Map — zero OSM/ODbL data)
-    L.tileLayer(
-      'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}',
-      {
-        attribution: 'Map: USGS The National Map',
-        maxZoom: 16,
-        maxNativeZoom: 16,
-      }
-    ).addTo(map);
+    // Clean light clinical basemap (Carto Positron — crisp, low visual clutter)
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+      subdomains: 'abcd',
+      maxZoom: 19,
+    }).addTo(map);
 
     layerGroupRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
@@ -191,57 +188,118 @@ export const CaseMap: React.FC<CaseMapProps> = ({
       });
     }
 
-    // 4. Recommended <=45d Provider Pathway (Solid Emerald)
+    // 4. Recommended <=45d Provider Pathway (Observed hops solid, Assumed hops dashed)
     if (showRecommended && selectedOption) {
       const recNodes: { label: string; node: ProviderNode; roleShort: string; waitLabel: string }[] = [
         {
           label: '1',
           node: selectedOption.clinic,
           roleShort: 'Screening Clinic',
-          waitLabel: 'Origin Referral',
+          waitLabel: `Origin Referral · Clinic ${selectedOption.clinicKm} km${
+            selectedOption.clinicKm > 50 ? ' · far for a zero-vehicle family' : ''
+          }`,
         },
         {
           label: '2',
           node: selectedOption.coordinator,
           roleShort: 'Intake Coordinator',
-          waitLabel: `Hop 1: +${selectedOption.steps[0].waitDays}d (E-Portal)`,
+          waitLabel: `Hop 1: +${selectedOption.steps[0].waitDays}d · ehr_electronic_portal (${
+            selectedOption.steps[0].edgeStatus
+          }) · Clinic ${selectedOption.clinicKm} km / Coord ${selectedOption.coordKm} km${
+            selectedOption.steps[0].farForZeroVehicle ? ' · far for a zero-vehicle family' : ''
+          }`,
         },
         {
           label: '3',
           node: selectedOption.evalHub,
           roleShort: 'Evaluation Hub',
-          waitLabel: `Hop 2: +${selectedOption.steps[1].waitDays}d · ${selectedOption.evalTravel.distanceKm} km (~${selectedOption.evalTravel.driveMinutes}m drive)`,
+          waitLabel: `Hop 2: +${selectedOption.steps[1].waitDays}d · ehr_electronic_portal (${
+            selectedOption.steps[1].edgeStatus
+          }) · Eval Hub ${selectedOption.evalHubKm} km (~${selectedOption.evalTravel.driveMinutes}m drive)${
+            selectedOption.steps[1].farForZeroVehicle ? ' · far for a zero-vehicle family' : ''
+          }`,
         },
         {
           label: '4',
           node: selectedOption.therapyVendor,
           roleShort: 'Therapy Vendor',
-          waitLabel: `Hop 3: +${selectedOption.steps[2].waitDays}d · Total ${selectedOption.totalExpectedDays}d`,
+          waitLabel: `Hop 3: +${selectedOption.steps[2].waitDays}d · ehr_electronic_portal (${
+            selectedOption.steps[2].edgeStatus
+          }) · Vendor ${selectedOption.vendorKm} km${
+            selectedOption.steps[2].farForZeroVehicle ? ' · far for a zero-vehicle family' : ''
+          } · Total ${selectedOption.totalExpectedDays}d`,
         },
       ];
 
-      const recPts: L.LatLngExpression[] = [];
       if (chain.tract_lat && chain.tract_lon) {
-        recPts.push([chain.tract_lat, chain.tract_lon]);
+        const homePt: L.LatLngExpression = [chain.tract_lat, chain.tract_lon];
+        const clinicPt: L.LatLngExpression = [selectedOption.clinic.latitude, selectedOption.clinic.longitude];
+        L.polyline([homePt, clinicPt], {
+          color: '#6366f1',
+          weight: 2,
+          opacity: 0.65,
+          dashArray: '3 5',
+        })
+          .bindPopup(
+            `<div style="font-size:12px"><b>Home → Origin Clinic</b><br/>Clinic ${selectedOption.clinicKm} km${
+              selectedOption.clinicKm > 50 ? ' · <b style="color:#be123c">far for a zero-vehicle family</b>' : ''
+            }</div>`
+          )
+          .addTo(group);
       }
+
       recNodes.forEach(({ node }) => {
-        const pt: L.LatLngExpression = [node.latitude, node.longitude];
-        recPts.push(pt);
-        boundsPoints.push(pt);
+        boundsPoints.push([node.latitude, node.longitude]);
       });
 
-      // Outer glow + Crisp Emerald line
-      L.polyline(recPts, {
-        color: '#10b981',
-        weight: 7,
-        opacity: 0.22,
-      }).addTo(group);
+      // Draw each hop individually so assumed hops are dashed with the word "assumed"
+      selectedOption.steps.forEach((step) => {
+        const segPts: L.LatLngExpression[] = [
+          [step.from.latitude, step.from.longitude],
+          [step.to.latitude, step.to.longitude],
+        ];
+        const isAssumed = step.edgeStatus === 'assumed';
+        const hopKmLabel =
+          step.hop === 1
+            ? `Clinic ${selectedOption.clinicKm} km · Coord ${selectedOption.coordKm} km`
+            : step.hop === 2
+              ? `Eval Hub ${selectedOption.evalHubKm} km`
+              : `Vendor ${selectedOption.vendorKm} km`;
 
-      L.polyline(recPts, {
-        color: '#059669',
-        weight: 3.5,
-        opacity: 0.95,
-      }).addTo(group);
+        L.polyline(segPts, {
+          color: isAssumed ? '#f59e0b' : '#10b981',
+          weight: 7,
+          opacity: 0.2,
+        }).addTo(group);
+
+        L.polyline(segPts, {
+          color: isAssumed ? '#d97706' : '#059669',
+          weight: 3.5,
+          opacity: 0.95,
+          dashArray: isAssumed ? '8 6' : undefined,
+        })
+          .bindTooltip(
+            `Hop ${step.hop}: e-portal (${step.edgeStatus}) · +${step.waitDays}d · ${hopKmLabel}${
+              step.farForZeroVehicle ? ' · far for a zero-vehicle family' : ''
+            }`,
+            { sticky: true, direction: 'top' }
+          )
+          .bindPopup(
+            `<div style="font-size:12px;line-height:1.4">
+              <div style="font-weight:700;color:${isAssumed ? '#b45309' : '#065f46'}">Hop ${
+                step.hop
+              }: ehr_electronic_portal (${step.edgeStatus})</div>
+              <div>${cleanOrgName(step.from.name)} → ${cleanOrgName(step.to.name)}</div>
+              <div>Modelled wait: <b>+${step.waitDays}d</b> · ${hopKmLabel}</div>
+              ${
+                step.farForZeroVehicle
+                  ? '<div style="color:#be123c;font-weight:700;margin-top:2px">far for a zero-vehicle family</div>'
+                  : ''
+              }
+            </div>`
+          )
+          .addTo(group);
+      });
 
       // Home -> Eval Hub direct travel indicator
       if (chain.tract_lat && chain.tract_lon) {
@@ -253,8 +311,8 @@ export const CaseMap: React.FC<CaseMapProps> = ({
           {
             color: '#0d9488',
             weight: 2,
-            opacity: 0.65,
-            dashArray: '3 6',
+            opacity: 0.55,
+            dashArray: '2 6',
           }
         ).addTo(group);
       }
@@ -270,7 +328,7 @@ export const CaseMap: React.FC<CaseMapProps> = ({
               <div style="font-weight:700;color:#0f172a;margin-top:2px">${cleanOrgName(node.name)}</div>
               <div style="font-size:10px;color:#b45309;font-weight:700">[Synthetic] · ${node.provider_id} · ${node.city}, NY</div>
               <div style="margin-top:4px;color:#047857;font-weight:600">${waitLabel}</div>
-              <div style="margin-top:3px">Medicaid: <b>${node.accepts_medicaid ? 'Verified' : 'No'}</b> · Bilingual: <b>${node.bilingual_services_listed ? 'Verified' : 'No'}</b></div>
+              <div style="margin-top:3px">Medicaid: <b>${node.accepts_medicaid ? 'Listed' : 'No'}</b> · Bilingual: <b>${node.bilingual_services_listed ? 'Listed' : 'No'}</b></div>
             </div>`
           )
           .addTo(group);
@@ -358,7 +416,11 @@ export const CaseMap: React.FC<CaseMapProps> = ({
             </div>
             <div className="flex items-center gap-1.5">
               <span className="h-0.5 w-4 bg-emerald-600" />
-              <span>Recommended ≤45d (1→2→3→4)</span>
+              <span>Observed e-portal hop</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="h-0.5 w-4 border-t-2 border-dashed border-amber-600" />
+              <span>Assumed hop (assumed)</span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="h-0.5 w-4 border-t-2 border-dashed border-rose-500" />
@@ -411,7 +473,15 @@ export const CaseMap: React.FC<CaseMapProps> = ({
 
               <span className="inline-flex items-center gap-1 text-slate-700">
                 <Car className="h-3.5 w-3.5 text-slate-500" />
-                Drive: {selectedOption.evalTravel.distanceKm} km (~{selectedOption.evalTravel.driveMinutes}m)
+                Eval Drive: {selectedOption.evalTravel.distanceKm} km (~{selectedOption.evalTravel.driveMinutes}m)
+              </span>
+
+              <span className="font-mono text-[11px] text-slate-600">
+                Clinic: {selectedOption.clinicKm} km · Vendor: {selectedOption.vendorKm} km
+              </span>
+
+              <span className="rounded bg-slate-200/70 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-700">
+                {selectedOption.steps.map((s) => `H${s.hop}:${s.edgeStatus}`).join(' · ')}
               </span>
 
               {selectedOption.evalTravel.walkMinutes !== null && (

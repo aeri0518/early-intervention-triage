@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { CandidatePathwayOption, ReferralChain } from '../types';
 import { cleanOrgName } from '../lib/routingEngine';
+import { MODELLED_COUNTERFACTUAL_RULE } from '../lib/modelRule';
 
 interface PathwayGraphAnimatorProps {
   chain: ReferralChain;
@@ -18,22 +19,21 @@ interface PathwayGraphAnimatorProps {
   onInspectDetails?: () => void;
 }
 
-const MODELLED_COUNTERFACTUAL_RULE =
-  'Modelled: paper_fax handoffs cut to 62% (minimum 6 days), re-referral bounces removed. Not observed.';
-
 export const PathwayGraphAnimator: React.FC<PathwayGraphAnimatorProps> = ({
   chain,
   selectedOption,
   onInspectDetails,
 }) => {
-  const [mode, setMode] = useState<'breached' | 'optimized'>('optimized');
+  const [mode, setMode] = useState<'breached' | 'optimized'>(() =>
+    chain.breached_45d ? 'breached' : 'optimized'
+  );
   const [isAnimating, setIsAnimating] = useState(false);
 
-  // Reset to optimized view when switching cases
+  // Open breached cases on the red breached view so Animate Fix delivers the red-to-green beat
   useEffect(() => {
-    setMode('optimized');
+    setMode(chain.breached_45d ? 'breached' : 'optimized');
     setIsAnimating(false);
-  }, [chain.case_chain_id]);
+  }, [chain.case_chain_id, chain.breached_45d]);
 
   const handleAnimateCollapse = () => {
     setIsAnimating(true);
@@ -71,6 +71,9 @@ export const PathwayGraphAnimator: React.FC<PathwayGraphAnimatorProps> = ({
             name: cleanOrgName(chain.hops[0].source_name),
             cumDays: 0,
             channel: null as string | null,
+            edgeStatus: null as 'observed' | 'assumed' | null,
+            kmLabel: null as string | null,
+            farForZeroVehicle: false,
             hopWait: 0,
             reason: 'Initial Referral',
             isBounce: false,
@@ -81,6 +84,9 @@ export const PathwayGraphAnimator: React.FC<PathwayGraphAnimatorProps> = ({
             name: cleanOrgName(h.target_name),
             cumDays: h.cumulative_wait_days,
             channel: h.transmission_channel,
+            edgeStatus: null as 'observed' | 'assumed' | null,
+            kmLabel: null as string | null,
+            farForZeroVehicle: false,
             hopWait: h.handoff_wait_days,
             reason: h.handoff_reason,
             isBounce: h.handoff_reason.startsWith('Re-Referral Bounce'),
@@ -96,6 +102,9 @@ export const PathwayGraphAnimator: React.FC<PathwayGraphAnimatorProps> = ({
           name: cleanOrgName(selectedOption.clinic.name),
           cumDays: 0,
           channel: null as string | null,
+          edgeStatus: null as 'observed' | 'assumed' | null,
+          kmLabel: `Clinic ${selectedOption.clinicKm} km`,
+          farForZeroVehicle: selectedOption.clinicKm > 50,
           hopWait: 0,
           reason: 'Origin Clinic',
           isBounce: false,
@@ -106,6 +115,14 @@ export const PathwayGraphAnimator: React.FC<PathwayGraphAnimatorProps> = ({
           name: cleanOrgName(s.to.name),
           cumDays: s.cumulativeDays,
           channel: s.channel,
+          edgeStatus: s.edgeStatus,
+          kmLabel:
+            s.hop === 1
+              ? `Clinic ${selectedOption.clinicKm} km · Coord ${selectedOption.coordKm} km`
+              : s.hop === 2
+                ? `Eval Hub ${selectedOption.evalHubKm} km`
+                : `Vendor ${selectedOption.vendorKm} km`,
+          farForZeroVehicle: s.farForZeroVehicle,
           hopWait: s.waitDays,
           reason: s.action,
           isBounce: false,
@@ -125,19 +142,23 @@ export const PathwayGraphAnimator: React.FC<PathwayGraphAnimatorProps> = ({
               Multi-Hop Referral Graph &amp; 45-Day Statutory Clock
             </h3>
             <span
-              className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                 isBreach ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'
               }`}
             >
-              {isBreach
-                ? `BREACH · ${activeDays}d (+${activeDays - 45}d over)`
-                : `COMPLIANT · ${activeDays}d (${45 - activeDays}d headroom)`}
+              {mode === 'breached' || !selectedOption
+                ? isBreach
+                  ? `BREACH · ${activeDays}d (+${activeDays - 45}d over)`
+                  : `OBSERVED · COMPLIANT · ${activeDays}d`
+                : isBreach
+                  ? `MODELLED · BREACH · ${activeDays}d (+${activeDays - 45}d over)`
+                  : `MODELLED · COMPLIANT · ${activeDays}d`}
             </span>
           </div>
           <p className="mt-0.5 text-[11px] text-slate-500">
-            {mode === 'breached'
+            {mode === 'breached' || !selectedOption
               ? `Observed ${chain.total_hops}-hop chain (${chain.fax_hops} paper-fax leg${chain.fax_hops === 1 ? '' : 's'}${chain.had_bounce ? ' + re-referral bounce' : ''})`
-              : `New recommended route, modelled from node medians (3-hop e-portal sequence)`}
+              : `new recommended route, modelled from node medians (minimum 4/8/5 days per hop, e-portal assumed on every hop)${selectedOption.delayBreakdown.bridgeDelayDays > 0 ? ' + assumption buffer' : ''}`}
           </p>
         </div>
 
@@ -162,7 +183,7 @@ export const PathwayGraphAnimator: React.FC<PathwayGraphAnimatorProps> = ({
                   : 'text-slate-600 hover:text-slate-900 disabled:opacity-40'
               }`}
             >
-              New Route ({selectedOption ? `${selectedOption.totalExpectedDays}d` : '—'})
+              New Route (modelled, {selectedOption ? `${selectedOption.totalExpectedDays}d` : '—'})
             </button>
           </div>
 
@@ -211,24 +232,42 @@ export const PathwayGraphAnimator: React.FC<PathwayGraphAnimatorProps> = ({
           <span className="font-bold text-slate-800">45d Federal Limit</span>
           <span>Day 85+</span>
         </div>
-        <div className="mt-2 space-y-0.5 border-t border-slate-200/80 pt-1.5 text-[10px] text-slate-600">
+        <div className="mt-2 space-y-1 border-t border-slate-200/80 pt-1.5 text-[10px] text-slate-600">
           <div>
             <span className="font-mono font-semibold text-slate-800">
               {chain.total_wait_days}d observed -&gt; {sameChainModelledDays}d same chain under the modelled rule (
               {chain.case_chain_id})
-            </span>
-            {selectedOption && (
-              <span>
-                {' '}
-                ·{' '}
+            </span>{' '}
+            — <span className="text-slate-500">{MODELLED_COUNTERFACTUAL_RULE}</span>
+          </div>
+          {selectedOption && (
+            <>
+              <div>
                 <span className="font-mono font-semibold text-emerald-800">
                   {selectedOption.totalExpectedDays}d
                 </span>{' '}
-                = new recommended route, modelled from node medians
-              </span>
-            )}
-          </div>
-          <div className="text-slate-500">{MODELLED_COUNTERFACTUAL_RULE}</div>
+                = new recommended route, modelled from node medians (minimum 4/8/5 days per hop, e-portal assumed on
+                every hop){selectedOption.delayBreakdown.bridgeDelayDays > 0 ? ' + assumption buffer' : ''}.{' '}
+                <span className="font-semibold text-slate-700">
+                  {selectedOption.totalExpectedDays}d is not produced by this rule.
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 font-semibold text-slate-800">
+                <span>
+                  Total with the assumption:{' '}
+                  <span className="font-mono text-emerald-800">{selectedOption.totalExpectedDays} days</span>
+                </span>
+                <span>
+                  Total without the assumption:{' '}
+                  <span className="font-mono text-indigo-800">
+                    {selectedOption.totalWithoutAssumptionDays !== null
+                      ? `${selectedOption.totalWithoutAssumptionDays} days`
+                      : 'not computable from the edge data'}
+                  </span>
+                </span>
+              </div>
+            </>
+          )}
         </div>
       </div>
 
@@ -241,14 +280,16 @@ export const PathwayGraphAnimator: React.FC<PathwayGraphAnimatorProps> = ({
               <React.Fragment key={`${mode}-${n.id}-${idx}`}>
                 {/* Animated Edge Connector */}
                 {idx > 0 && (
-                  <div className="flex w-20 shrink-0 flex-col items-center justify-center">
+                  <div className="flex w-24 shrink-0 flex-col items-center justify-center">
                     <span
                       className={`mb-1 rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold ${
                         isFax
                           ? 'bg-rose-100 text-rose-800'
                           : mode === 'breached'
                             ? 'bg-amber-100 text-amber-800'
-                            : 'bg-emerald-100 text-emerald-800'
+                            : n.edgeStatus === 'assumed'
+                              ? 'border border-dashed border-amber-500 bg-amber-100 text-amber-950'
+                              : 'bg-emerald-100 text-emerald-800'
                       }`}
                     >
                       +{n.hopWait}d
@@ -259,25 +300,60 @@ export const PathwayGraphAnimator: React.FC<PathwayGraphAnimatorProps> = ({
                         y1="8"
                         x2="62"
                         y2="8"
-                        stroke={mode === 'breached' ? (isFax ? '#e11d48' : '#d97706') : '#059669'}
+                        stroke={
+                          mode === 'breached'
+                            ? isFax
+                              ? '#e11d48'
+                              : '#d97706'
+                            : n.edgeStatus === 'assumed'
+                              ? '#d97706'
+                              : '#059669'
+                        }
                         strokeWidth="2.5"
-                        className={mode === 'breached' ? 'edge-flow-rose' : 'edge-flow-emerald'}
+                        strokeDasharray={
+                          mode === 'breached'
+                            ? undefined
+                            : n.edgeStatus === 'assumed'
+                              ? '6 5'
+                              : undefined
+                        }
+                        className={
+                          mode === 'breached'
+                            ? 'edge-flow-rose'
+                            : n.edgeStatus === 'assumed'
+                              ? 'edge-flow-emerald'
+                              : ''
+                        }
                       />
                       <polygon
                         points="60,3 70,8 60,13"
-                        fill={mode === 'breached' ? (isFax ? '#e11d48' : '#d97706') : '#059669'}
+                        fill={
+                          mode === 'breached'
+                            ? isFax
+                              ? '#e11d48'
+                              : '#d97706'
+                            : n.edgeStatus === 'assumed'
+                              ? '#d97706'
+                              : '#059669'
+                        }
                       />
                     </svg>
-                    <span className="mt-1 inline-flex items-center gap-0.5 text-[9px] font-semibold uppercase tracking-tight text-slate-500">
+                    <span className="mt-1 inline-flex items-center gap-0.5 text-center text-[9px] font-semibold tracking-tight text-slate-600">
                       {isFax ? (
                         <>
                           <FileWarning className="h-2.5 w-2.5 text-rose-600" />
-                          <span className="text-rose-700">Paper Fax</span>
+                          <span className="uppercase text-rose-700">Paper Fax</span>
                         </>
                       ) : mode === 'optimized' ? (
                         <>
-                          <Zap className="h-2.5 w-2.5 text-emerald-600" />
-                          <span className="text-emerald-700">E-Portal</span>
+                          <Zap
+                            className={`h-2.5 w-2.5 ${
+                              n.edgeStatus === 'assumed' ? 'text-amber-600' : 'text-emerald-600'
+                            }`}
+                          />
+                          <span className={n.edgeStatus === 'assumed' ? 'text-amber-900' : 'text-emerald-700'}>
+                            e-portal ({n.edgeStatus ?? 'observed'})
+                          </span>
                         </>
                       ) : (
                         <span>{n.channel?.replace(/_/g, ' ')}</span>
@@ -294,9 +370,11 @@ export const PathwayGraphAnimator: React.FC<PathwayGraphAnimatorProps> = ({
                   className={`flex flex-1 flex-col justify-between rounded-xl border p-2.5 text-left transition-all duration-300 hover:border-indigo-400 hover:shadow-sm ${
                     n.isBounce
                       ? 'border-rose-300 bg-rose-50/70'
-                      : mode === 'optimized' && idx > 0
-                        ? 'border-emerald-200 bg-emerald-50/40'
-                        : 'border-slate-200 bg-slate-50/60'
+                      : mode === 'optimized' && n.edgeStatus === 'assumed'
+                        ? 'border-dashed border-amber-400 bg-amber-50/40'
+                        : mode === 'optimized' && idx > 0
+                          ? 'border-emerald-200 bg-emerald-50/40'
+                          : 'border-slate-200 bg-slate-50/60'
                   }`}
                 >
                   <div>
@@ -320,6 +398,14 @@ export const PathwayGraphAnimator: React.FC<PathwayGraphAnimatorProps> = ({
                     <div className="mt-0.5 font-mono text-[9px] text-amber-700">
                       {n.id} · [Synthetic]
                     </div>
+                    {n.kmLabel && (
+                      <div className="mt-1 font-mono text-[9.5px] text-slate-600">{n.kmLabel}</div>
+                    )}
+                    {n.farForZeroVehicle && (
+                      <div className="mt-1 inline-flex rounded bg-rose-100 px-1.5 py-0.5 text-[9px] font-bold text-rose-800">
+                        far for a zero-vehicle family
+                      </div>
+                    )}
                   </div>
 
                   <div className="mt-2 flex items-center justify-between border-t border-slate-200/70 pt-1.5 text-[10px]">

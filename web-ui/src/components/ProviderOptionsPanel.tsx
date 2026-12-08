@@ -26,7 +26,7 @@ import type {
   ReferralChain,
   TransportMode,
 } from '../types';
-import { cleanOrgName, generateCaregiverNote } from '../lib/routingEngine';
+import { cleanOrgName, generateCaregiverNote, isRealBridgeAssumption } from '../lib/routingEngine';
 
 interface ProviderOptionsPanelProps {
   chain: ReferralChain;
@@ -53,7 +53,7 @@ function AssumptionBadge() {
 }
 
 function hasAssumptionText(text: string): boolean {
-  return /Interpreter Bridge|Supervisor Expedite Override|Fallback route \(filters relaxed\)|Single-Case Agreement|target ~30 days|Medicaid non-emergency transportation|\(assumption\)/i.test(
+  return /Interpreter Bridge|Supervisor Expedite Override|Single-Case Agreement|target ~30 days|Medicaid non-emergency transportation|\(assumption\)/i.test(
     text
   );
 }
@@ -145,7 +145,7 @@ export const ProviderOptionsPanel: React.FC<ProviderOptionsPanelProps> = ({
                   </>
                 ) : (
                   <span>
-                    Access in {qf.quickestAccessDays}d · Cuts {qf.delayCutDays}d delay
+                    Access in {qf.quickestAccessDays}d · Cuts {qf.delayCutDays}d modelled delay
                   </span>
                 )}
               </span>
@@ -222,12 +222,12 @@ export const ProviderOptionsPanel: React.FC<ProviderOptionsPanelProps> = ({
             )}
             {matching.excludedStats.over45dExcluded > 0 && (
               <span className="rounded-full bg-rose-50 px-2 py-0.5 font-medium text-rose-700">
-                Rejected {matching.excludedStats.over45dExcluded} paths &gt;45d
+                Rejected {matching.excludedStats.over45dExcluded} eval-hub/therapy-vendor pairs &gt;45d
               </span>
             )}
             {(matching.excludedStats.teleOffHiddenExcluded ?? 0) > 0 && (
               <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-800">
-                Hid {matching.excludedStats.teleOffHiddenExcluded} in-person routes needing long car travel (Tele-Eval off)
+                Hid {matching.excludedStats.teleOffHiddenExcluded} eval-hub/therapy-vendor pairs needing long car travel (Tele-Eval off)
               </span>
             )}
           </div>
@@ -275,7 +275,7 @@ export const ProviderOptionsPanel: React.FC<ProviderOptionsPanelProps> = ({
                           {opt.rank === 1 && <Award className="h-3 w-3" />}
                           {opt.badge}
                         </span>
-                        {opt.isFallbackBridge && <AssumptionBadge />}
+                        {isRealBridgeAssumption(opt.bridgeTag) && <AssumptionBadge />}
                       </div>
                       <span className="font-mono text-xs font-bold text-indigo-700">
                         Fit {opt.matchScore}/100
@@ -284,7 +284,7 @@ export const ProviderOptionsPanel: React.FC<ProviderOptionsPanelProps> = ({
                     {opt.bridgeTag && (
                       <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold text-amber-900">
                         <span>{opt.bridgeTag}</span>
-                        <AssumptionBadge />
+                        {isRealBridgeAssumption(opt.bridgeTag) && <AssumptionBadge />}
                       </div>
                     )}
 
@@ -315,15 +315,15 @@ export const ProviderOptionsPanel: React.FC<ProviderOptionsPanelProps> = ({
                       </div>
                     </div>
 
-                    {/* Accessible Timeline + Delay Cut Summary */}
-                    <div className="mt-2.5 rounded-lg border border-slate-200 bg-slate-50/80 px-2.5 py-1.5 text-[10px]">
+                    {/* Accessible Timeline + Hop Status (Observed vs Assumed) + Totals */}
+                    <div className="mt-2.5 rounded-lg border border-slate-200 bg-slate-50/80 px-2.5 py-2 text-[10px]">
                       <div className="flex items-center justify-between font-bold text-slate-800">
                         <span className="inline-flex items-center gap-1">
                           <Calendar className="h-3 w-3 text-indigo-600" />
-                          Access Timeline
+                          Access Timeline &amp; Hops
                         </span>
                         <span className="font-mono text-emerald-700">
-                          -{opt.delayBreakdown.netDaysSaved}d delay
+                          -{opt.delayBreakdown.netDaysSaved}d modelled
                         </span>
                       </div>
                       <div className="mt-1 flex items-center justify-between font-mono text-[10px] text-slate-600">
@@ -332,6 +332,60 @@ export const ProviderOptionsPanel: React.FC<ProviderOptionsPanelProps> = ({
                         <span>Eval D{opt.steps[1].cumulativeDays}</span>
                         <span>→</span>
                         <span className="font-bold text-emerald-700">IFSP D{opt.totalExpectedDays}</span>
+                      </div>
+
+                      <div className="mt-2 space-y-1 border-t border-slate-200/80 pt-1.5">
+                        {opt.steps.map((s) => {
+                          const isAssumed = s.edgeStatus === 'assumed';
+                          const kmText =
+                            s.hop === 1
+                              ? `Clinic ${opt.clinicKm} km · Coord ${opt.coordKm} km`
+                              : s.hop === 2
+                                ? `Eval Hub ${opt.evalHubKm} km`
+                                : `Vendor ${opt.vendorKm} km`;
+                          return (
+                            <div
+                              key={s.hop}
+                              className={`rounded px-1.5 py-1 ${
+                                isAssumed
+                                  ? 'border border-dashed border-amber-400 bg-amber-50/60 text-amber-950'
+                                  : 'border border-emerald-200 bg-white text-slate-700'
+                              }`}
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-1 font-mono text-[9.5px]">
+                                <span className="font-bold">
+                                  {isAssumed ? '┄ ' : ''}Hop {s.hop}: +{s.waitDays}d · e-portal ({s.edgeStatus})
+                                </span>
+                                <span className="text-slate-600">{kmText}</span>
+                              </div>
+                              {s.farForZeroVehicle && (
+                                <div className="mt-0.5 inline-flex items-center gap-1 rounded bg-rose-100 px-1.5 py-0.5 font-sans text-[9px] font-bold text-rose-800">
+                                  <AlertTriangle className="h-2.5 w-2.5 shrink-0 text-rose-600" />
+                                  <span>far for a zero-vehicle family</span>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <div className="mt-1.5 space-y-0.5 border-t border-slate-200/80 pt-1.5 text-[10px] text-slate-700">
+                        <div className="font-semibold text-slate-900">
+                          Total with the assumption: <span className="font-mono">{opt.totalExpectedDays} days</span>
+                        </div>
+                        <div className="font-medium text-slate-700">
+                          Total without the assumption:{' '}
+                          <span className="font-mono font-semibold">
+                            {opt.totalWithoutAssumptionDays !== null
+                              ? `${opt.totalWithoutAssumptionDays} days`
+                              : 'not computable from the edge data'}
+                          </span>
+                        </div>
+                        {opt.hasAssumedHop && (
+                          <div className="text-[9px] text-slate-500">
+                            ┄ assumed = counterfactual e-portal upgrade (not in observed edge data).
+                          </div>
+                        )}
                       </div>
                     </div>
 

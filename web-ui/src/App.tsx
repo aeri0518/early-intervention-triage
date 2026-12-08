@@ -171,7 +171,7 @@ export default function App() {
         expectedDays: option.totalExpectedDays,
         evalHubName: option.evalHub.name,
         therapyVendorName: option.therapyVendor.name,
-        teleAssessmentFlagged: option.zeroVehicleGuardrail,
+        teleAssessmentFlagged: option.teleAssessmentRecommended,
         recommendedAccessMode: option.evalTravel.recommendedModeLabel,
         decidedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         note: option.tradeoffNote,

@@ -1,4 +1,5 @@
 import type { CandidatePathwayStep, ReferralChain } from '../types';
+import { DEFAULT_STATUTORY_LIMIT_DAYS, scalePaperFaxWait } from './modelRule';
 
 /**
  * Deterministic seeded PRNG (mulberry32).
@@ -90,7 +91,8 @@ export function simulateRuns(
   n = 100,
   seed = 2026,
   fix = false,
-  recommendedRouteSteps?: CandidatePathwayStep[]
+  recommendedRouteSteps?: CandidatePathwayStep[],
+  statutoryLimitDays = DEFAULT_STATUTORY_LIMIT_DAYS
 ): SimulationResult {
   const rng = mulberry32(seed);
   const pools = buildChannelWaitPools(allStateChains);
@@ -125,13 +127,13 @@ export function simulateRuns(
       }
 
       if (fix && hop.channel === 'paper_fax') {
-        total += Math.max(6, Math.round(drawn * 0.62));
+        total += scalePaperFaxWait(drawn);
       } else {
         total += drawn;
       }
     }
     samples.push(total);
-    if (total > 45) runsOver45++;
+    if (total > statutoryLimitDays) runsOver45++;
   }
 
   const sorted = [...samples].sort((a, b) => a - b);
@@ -161,15 +163,16 @@ export function runPairedSimulation(
   allStateChains: ReferralChain[],
   n = 100,
   seed = 2026,
-  recommendedRouteSteps?: CandidatePathwayStep[]
+  recommendedRouteSteps?: CandidatePathwayStep[],
+  statutoryLimitDays = DEFAULT_STATUTORY_LIMIT_DAYS
 ): PairedSimulationSummary {
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
 
-  const today = simulateRuns(chain, allStateChains, n, seed, false, recommendedRouteSteps);
-  const fixed = simulateRuns(chain, allStateChains, n, seed, true, recommendedRouteSteps);
+  const today = simulateRuns(chain, allStateChains, n, seed, false, recommendedRouteSteps, statutoryLimitDays);
+  const fixed = simulateRuns(chain, allStateChains, n, seed, true, recommendedRouteSteps, statutoryLimitDays);
 
   const binSize = 5;
-  const maxVal = Math.max(55, today.maxDays, fixed.maxDays);
+  const maxVal = Math.max(statutoryLimitDays + 10, today.maxDays, fixed.maxDays);
   const maxBinEnd = Math.ceil((maxVal + 1) / binSize) * binSize;
 
   const bins: HistogramBin[] = [];
@@ -181,7 +184,7 @@ export function runPairedSimulation(
       label: `${start}-${end}d`,
       todayCount: 0,
       fixedCount: 0,
-      isOver45: start >= 45,
+      isOver45: start >= statutoryLimitDays,
     });
   }
 

@@ -247,6 +247,8 @@ export interface MapsRouteMetric {
   recommendedMode: TransportMode;
   recommendedModeLabel: string;
   whyNotDriving: string;
+  distanceSource: 'google_maps_mcp' | 'haversine_estimate';
+  distanceMethodLabel: string;
   driveSource: 'google_maps_mcp' | 'haversine_estimate';
   walkSource: 'google_maps_mcp' | 'haversine_estimate';
   source: 'google_maps_mcp' | 'haversine_estimate';
@@ -262,6 +264,9 @@ export interface AccessTimelineMilestone {
   calendarDate: string; // e.g., "Jul 20, 2025"
   waitAddedDays: number;
   channel: string;
+  edgeStatus?: 'observed' | 'assumed';
+  distanceLabel?: string;
+  farForZeroVehicle?: boolean;
   status: 'start' | 'intake' | 'eval_access' | 'ifsp_start';
   detail: string;
 }
@@ -295,10 +300,14 @@ export interface CandidatePathwayStep {
   from: ProviderNode;
   to: ProviderNode;
   channel: 'ehr_electronic_portal';
+  edgeStatus: 'observed' | 'assumed';
+  observedMeanWaitDays: number | null;
   waitDays: number;
   cumulativeDays: number;
   action: string;
+  fromDistanceFromHomeKm: number;
   distanceFromHomeKm: number;
+  farForZeroVehicle: boolean;
 }
 
 export interface CandidatePathwayOption {
@@ -309,8 +318,16 @@ export interface CandidatePathwayOption {
   isFallbackBridge: boolean;
   bridgeTag?: string; // e.g. "Tele-Assessment Bridge" or "+2d Certified Interpreter"
   totalExpectedDays: number;
+  totalWithoutAssumptionDays: number | null;
+  hasAssumedHop: boolean;
+  assumedHopCount: number;
+  roadDistanceMethodLabel: string;
   headroomUnder45d: number;
   daysSavedVsCurrent: number;
+  clinicKm: number;
+  coordKm: number;
+  clinicStraightKm: number;
+  vendorStraightKm: number;
   evalHubKm: number;
   vendorKm: number;
   maxFamilyTravelKm: number;

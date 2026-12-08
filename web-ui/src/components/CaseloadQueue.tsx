@@ -9,6 +9,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { CasePriorityAssessment, CoordinatorDecision, ReferralChain } from '../types';
+import { getUiCopy, type UiLang } from '../lib/i18n';
 
 export interface EnrichedCaseItem {
   chain: ReferralChain;
@@ -20,6 +21,7 @@ interface CaseloadQueueProps {
   selectedCaseId: string;
   onSelectCase: (caseId: string) => void;
   decisions: Record<string, CoordinatorDecision>;
+  lang?: UiLang;
 }
 
 type QueueFilter = 'all' | 'p1' | 'breached' | 'ageout' | 'novehicle' | 'decided';
@@ -29,7 +31,9 @@ export const CaseloadQueue: React.FC<CaseloadQueueProps> = ({
   selectedCaseId,
   onSelectCase,
   decisions,
+  lang = 'en',
 }) => {
+  const copy = getUiCopy(lang);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<QueueFilter>('all');
   const [countyFilter, setCountyFilter] = useState<string>('ALL');
@@ -88,12 +92,12 @@ export const CaseloadQueue: React.FC<CaseloadQueueProps> = ({
   };
 
   return (
-    <aside className="flex h-[calc(100vh-118px)] min-h-[640px] flex-col rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <aside className="flex h-[560px] flex-col rounded-2xl border border-slate-200 bg-white shadow-sm lg:sticky lg:top-[72px] lg:h-[calc(100vh-88px)]">
       {/* Queue Header */}
       <div className="border-b border-slate-200 p-3.5">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-sm font-bold text-slate-900">Prioritized Caseload</h2>
+            <h2 className="text-sm font-bold text-slate-900">{copy.caseloadTitle}</h2>
             <p className="text-[11px] text-slate-500">
               Auto-ranked by 36m cliff, 45d clock, bounce &amp; no-car risk
             </p>
@@ -155,7 +159,7 @@ export const CaseloadQueue: React.FC<CaseloadQueueProps> = ({
               ['breached', `>45d (${counts.breached})`],
               ['ageout', `Age ≥30m (${counts.ageout})`],
               ['novehicle', `No-Car ≥25% (${counts.novehicle})`],
-              ['decided', `Decided (${counts.decided})`],
+              ['decided', lang === 'en' ? `Decided (${counts.decided})` : `${copy.approved} (${counts.decided})`],
             ] as [QueueFilter, string][]
           ).map(([key, label]) => (
             <button
@@ -215,7 +219,7 @@ export const CaseloadQueue: React.FC<CaseloadQueueProps> = ({
                     {decision && (
                       <span
                         className="inline-flex items-center gap-0.5 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800"
-                        title={`Approved: ${decision.expectedDays}d`}
+                        title={`${copy.approved}: ${decision.expectedDays}d`}
                       >
                         <CheckCircle2 className="h-3 w-3" />
                         {decision.expectedDays}d
