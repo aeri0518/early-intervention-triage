@@ -2,29 +2,29 @@
 // Every number comes from /ui_data_bundle.json, computeCasePriority and matchProviderPathways.
 import React, { useEffect, useMemo, useState } from 'react';
 import type {
+  AgentBriefJson,
   CandidatePathwayOption,
   MatchingPreferences,
   ReferralChain,
   UiDataBundle,
 } from '../types';
 import { computeCasePriority, matchProviderPathways, cleanOrgName } from '../lib/routingEngine';
+import { UI_LANG_OPTIONS, type UiLang } from '../lib/i18n';
+import { TRIAGE_TEXT } from './triageText';
+import { CaseMap } from '../components/CaseMap';
+import AgentStage from '../stage/AgentStage';
+import { AgentSidebar } from '../components/AgentSidebar';
 
 type Filter = 'all' | 'p1' | 'breached' | 'nocar';
 
-const ROLE_LABEL: Record<string, string> = {
-  Screening_Pediatric_Clinic: 'Pediatric clinic',
-  Part_C_Intake_Coordinator: 'Intake coordinator',
-  Multidisciplinary_Eval_Hub: 'Evaluation hub',
-  EI_Therapy_Vendor: 'Therapy vendor',
-};
-const CHANNEL_LABEL: Record<string, string> = {
-  paper_fax: 'fax',
-  ehr_electronic_portal: 'e-portal',
-  phone_voicemail: 'phone',
-};
 
 const clockTone = (d: number) =>
   d > 45 ? 'text-red-700' : d >= 35 ? 'text-amber-700' : 'text-emerald-700';
+
+const gm = (o: [number, number], d: [number, number], mode: string, via?: [number, number]) => {
+  const m = mode === 'walk' ? 'walking' : mode === 'public_transit' ? 'transit' : 'driving';
+  return `https://www.google.com/maps/dir/?api=1&origin=${o[0]},${o[1]}&destination=${d[0]},${d[1]}${via ? `&waypoints=${via[0]},${via[1]}` : ''}&travelmode=${m}`;
+};
 
 export default function TriageHome() {
   const [bundle, setBundle] = useState<UiDataBundle | null>(null);
@@ -41,6 +41,31 @@ export default function TriageHome() {
   });
   const [decided, setDecided] = useState<Record<string, string>>({});
   const [deferred, setDeferred] = useState<Record<string, boolean>>({});
+  const [lang, setLang] = useState<UiLang>('en');
+  const [agentsOpen, setAgentsOpen] = useState(false);
+  const [agentsEverOpened, setAgentsEverOpened] = useState(false);
+  const [agentTab, setAgentTab] = useState<'maps' | 'audit'>((import.meta.env.VITE_ADK_API_URL as string | undefined) ? 'maps' : 'audit');
+  const [adkUrl, setAdkUrl] = useState<string>((import.meta.env.VITE_ADK_API_URL as string | undefined) || '');
+  const [appName, setAppName] = useState<string>('agent');
+  const [mapsOverrides, setMapsOverrides] = useState<
+    Record<string, { providerId?: string; distanceKm?: number; driveMinutes?: number; walkMinutes?: number }>
+  >({});
+  const x = TRIAGE_TEXT[lang];
+
+  useEffect(() => {
+    document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang;
+  }, [lang]);
+  useEffect(() => {
+    if (!agentsOpen) return;
+    const f = (e: KeyboardEvent) => e.key === 'Escape' && setAgentsOpen(false);
+    window.addEventListener('keydown', f);
+    return () => window.removeEventListener('keydown', f);
+  }, [agentsOpen]);
+  const openAgents = (tab?: 'maps' | 'audit') => {
+    if (tab) setAgentTab(tab);
+    setAgentsEverOpened(true);
+    setAgentsOpen(true);
+  };
 
   useEffect(() => {
     fetch('/ui_data_bundle.json')
@@ -70,8 +95,11 @@ export default function TriageHome() {
   const active = items.find((i) => i.chain.case_chain_id === selectedId) ?? null;
 
   const matching = useMemo(
-    () => (active && state ? matchProviderPathways(active.chain, state, prefs) : null),
-    [active, state, prefs],
+    () =>
+      active && state
+        ? matchProviderPathways(active.chain, state, prefs, mapsOverrides[active.chain.case_chain_id])
+        : null,
+    [active, state, prefs, mapsOverrides],
   );
 
   // One row per evaluator (options can share an evaluation hub), best three.
@@ -92,6 +120,27 @@ export default function TriageHome() {
   }, [rows]);
 
   const chosen = rows.find((o) => o.id === rowId) ?? rows[0] ?? null;
+
+  const applyAgentBrief = (brief: AgentBriefJson) => {
+    if (brief.diagnosed_breach_chain_id) {
+      setSelectedId(brief.diagnosed_breach_chain_id);
+      const r = brief.recommended_route;
+      const hasDrive = typeof r?.maps_mcp_eval_drive_min === 'number';
+      const hasWalk = typeof r?.maps_mcp_eval_walk_min === 'number';
+      const hasDist = typeof r?.maps_mcp_eval_distance_km === 'number';
+      if (hasDrive || hasWalk || hasDist) {
+        setMapsOverrides((prev) => ({
+          ...prev,
+          [brief.diagnosed_breach_chain_id!]: {
+            providerId: r?.provider_sequence?.[2] || chosen?.evalHub.provider_id,
+            distanceKm: hasDist ? r?.maps_mcp_eval_distance_km : undefined,
+            driveMinutes: hasDrive ? r?.maps_mcp_eval_drive_min : undefined,
+            walkMinutes: hasWalk ? r?.maps_mcp_eval_walk_min : undefined,
+          },
+        }));
+      }
+    }
+  };
 
   if (err) return <div className="p-8 text-sm text-red-800">Could not load the data bundle: {err}</div>;
   if (!bundle || !state || !active) return <div className="p-8 text-sm text-slate-600">Loading…</div>;
@@ -129,16 +178,16 @@ export default function TriageHome() {
   const tierShort = tier === 'On Track' ? 'On track' : tier.split(' ')[0];
   const tierClass =
     tier === 'P1 Critical' ? 'bg-red-500 text-white' : tier === 'P2 Urgent' ? 'bg-amber-500 text-white' : tier === 'P3 Watch' ? 'bg-sky-100 text-sky-800' : 'bg-emerald-100 text-emerald-800';
-  const fmtMin = (m: number) => (m >= 120 ? `${Math.floor(m / 60)} h ${Math.round(m % 60)} m` : `${Math.round(m)} min`);
+  const fmtMin = (m: number) => (m >= 120 ? `${Math.floor(m / 60)} ${x.hours} ${Math.round(m % 60)} m` : `${Math.round(m)} min`);
 
   const path: { label: string; day: number; via?: string; bounce?: boolean; now?: boolean }[] = [
-    { label: ROLE_LABEL[chain.hops[0]?.source_role] ?? 'Start', day: 0 },
+    { label: x.roles[chain.hops[0]?.source_role] ?? '', day: 0 },
   ];
   chain.hops.forEach((h, i) => {
     path.push({
-      label: ROLE_LABEL[h.target_role] ?? h.target_role,
+      label: x.roles[h.target_role] ?? h.target_role,
       day: h.cumulative_wait_days,
-      via: CHANNEL_LABEL[h.transmission_channel] ?? h.transmission_channel,
+      via: x.channels[h.transmission_channel] ?? h.transmission_channel,
       bounce: h.handoff_reason.startsWith('Re-Referral Bounce'),
       now: i === chain.hops.length - 1,
     });
@@ -161,7 +210,7 @@ export default function TriageHome() {
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-3">
         <div className="flex items-baseline gap-3">
           <span className="text-lg font-bold">First Milestones</span>
-          <span className="text-xs text-slate-500">Part C Triage · NY (FIPS 36)</span>
+          <span className="text-xs text-slate-500">{x.subtitle}</span>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
           <span className="rounded-md bg-red-50 px-2.5 py-1 text-red-800">{breached} breached &gt;45d</span>
@@ -174,6 +223,7 @@ export default function TriageHome() {
           <a href="#/agents" className="ml-2 text-teal-800 underline">Agents</a>
           <a href="#/full" className="text-slate-500 underline">Full detail view</a>
         </div>
+        {x.caveat && <p className="w-full text-right text-[11px] text-slate-500">{x.caveat}</p>}
       </header>
 
       <div className="mx-auto grid max-w-[1500px] grid-cols-1 gap-0 lg:grid-cols-[380px_1fr]">
@@ -181,18 +231,18 @@ export default function TriageHome() {
         <aside className="border-r border-slate-200 bg-white lg:min-h-[calc(100vh-57px)]">
           <div className="space-y-3 p-4">
             <div className="flex items-baseline justify-between">
-              <h2 className="text-base font-bold">Queue</h2>
-              <span className="text-xs text-slate-500">sorted by priority score</span>
+              <h2 className="text-base font-bold">{x.queue}</h2>
+              <span className="text-xs text-slate-500">{x.sortedBy}</span>
             </div>
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Case, county, tract…"
+              placeholder={x.searchPh}
               aria-label="Search cases"
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
             <div className="flex flex-wrap gap-1.5">
-              {([['all', 'All'], ['p1', 'P1'], ['breached', '>45d'], ['nocar', 'No-car']] as [Filter, string][]).map(
+              {([['all', x.fAll], ['p1', 'P1'], ['breached', '>45d'], ['nocar', x.fNoCar]] as [Filter, string][]).map(
                 ([k, l]) => (
                   <button key={k} onClick={() => setFilter(k)} className={chip(filter === k)}>
                     {l} · {counts[k]}
@@ -202,7 +252,7 @@ export default function TriageHome() {
             </div>
           </div>
           <div className="grid grid-cols-[48px_1fr_56px_48px] px-4 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-            <span>Score</span><span>Case</span><span>Age</span><span className="text-right">Clock</span>
+            <span>{x.colScore}</span><span>{x.colCase}</span><span>{x.colAge}</span><span className="text-right">{x.colClock}</span>
           </div>
           <ul className="max-h-[calc(100vh-250px)] overflow-y-auto border-t border-slate-100">
             {filtered.map((i) => {
@@ -229,7 +279,7 @@ export default function TriageHome() {
                     <span className="text-xs">
                       {c.child_age_months}m
                       {c.months_until_36m_cliff <= 6 && (
-                        <span className="block text-[10px] text-amber-700">{c.months_until_36m_cliff}m to cliff</span>
+                        <span className="block text-[10px] text-amber-700">{x.toCliff(c.months_until_36m_cliff)}</span>
                       )}
                     </span>
                     <span className={`text-right font-mono text-xs font-bold ${clockTone(c.total_wait_days)}`}>
@@ -254,11 +304,10 @@ export default function TriageHome() {
                 <h1 className="font-mono text-2xl font-extrabold">{chain.case_chain_id}</h1>
               </div>
               <p className="mt-1 text-sm text-slate-700">
-                {chain.child_age_months}-month-old · {chain.county_name} · {chain.concern_domain}
+                {x.childLine(chain.child_age_months, chain.county_name, chain.concern_domain)}
               </p>
               <p className="font-mono text-xs text-slate-500">
-                Tract {chain.child_home_tract_geoid} · poverty {chain.tract_poverty_pct}% · zero-vehicle{' '}
-                {chain.tract_no_vehicle_pct}%
+                {x.tractLine(chain.child_home_tract_geoid, chain.tract_poverty_pct, chain.tract_no_vehicle_pct)}
               </p>
             </div>
             <div className="flex gap-2">
@@ -266,69 +315,69 @@ export default function TriageHome() {
                 onClick={() => setDeferred((p) => ({ ...p, [chain.case_chain_id]: !p[chain.case_chain_id] }))}
                 className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold"
               >
-                {deferred[chain.case_chain_id] ? 'Deferred ✓' : 'Defer'}
+                {deferred[chain.case_chain_id] ? x.deferred : x.defer}
               </button>
               <button
                 onClick={assign}
                 disabled={!chosen || Boolean(decision)}
                 className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
               >
-                {decision ? 'Assigned' : 'Assign & send referral'}
+                {decision ? x.assigned : x.assign}
               </button>
             </div>
           </div>
 
           {decision && (
             <p role="status" className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-              Assigned to {decision}. Demo only: nothing was transmitted to any provider.
+              {x.banner(decision)}
             </p>
           )}
 
           <div className="grid gap-4 md:grid-cols-2">
             <section className="rounded-xl border border-slate-200 bg-white p-4">
               <div className="flex justify-between text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                <span>45-day clock</span>
+                <span>{x.clock}</span>
                 <span className={over > 0 ? 'text-red-700' : 'text-emerald-700'}>
-                  {over > 0 ? `+${over}D OVER` : `${-over}D LEFT`}
+                  {over > 0 ? x.over(over) : x.left(-over)}
                 </span>
               </div>
-              <div className={`mt-2 font-mono text-4xl font-extrabold ${clockTone(days)}`}>Day {days}</div>
+              <div className={`mt-2 font-mono text-4xl font-extrabold ${clockTone(days)}`}>{x.day(days)}</div>
               <div className="mt-3 flex h-3 overflow-hidden rounded-full bg-slate-100" aria-hidden>
                 <div className="bg-amber-400" style={{ width: `${(Math.min(days, 45) / barMax) * 100}%` }} />
                 {over > 0 && <div className="bg-red-400" style={{ width: `${(over / barMax) * 100}%` }} />}
               </div>
               <div className="mt-1 flex justify-between font-mono text-[10px] text-slate-500">
-                <span>referral</span><span>45d limit</span><span>today</span>
+                <span>{x.referral}</span><span>{x.limit45}</span><span>{x.today}</span>
               </div>
             </section>
             <section className="rounded-xl border border-slate-200 bg-white p-4">
               <div className="flex justify-between text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                <span>Aging-out cliff</span>
-                <span className="text-amber-700">{monthsLeft} MONTHS LEFT</span>
+                <span>{x.cliff}</span>
+                <span className="text-amber-700">{x.monthsLeft(monthsLeft)}</span>
               </div>
-              <div className="mt-2 font-mono text-4xl font-extrabold">{chain.child_age_months} / 36 mo</div>
+              <div className="mt-2 font-mono text-4xl font-extrabold">{x.ofMonths(chain.child_age_months)}</div>
               <div className="mt-3 flex gap-0.5" aria-hidden>
                 {Array.from({ length: 36 }, (_, k) => (
                   <span key={k} className={`h-3 flex-1 rounded-sm ${k < age ? 'bg-slate-200' : 'bg-amber-400'}`} />
                 ))}
               </div>
               <div className="mt-1 flex justify-between font-mono text-[10px] text-slate-500">
-                <span>birth</span><span>Part C ends</span>
+                <span>{x.birth}</span><span>{x.partCEnds}</span>
               </div>
             </section>
           </div>
 
           <section className="rounded-xl border border-slate-200 bg-white p-4">
             <div className="flex justify-between text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-              <span>Referral path so far</span>
-              <span className="text-amber-700">{chain.total_hops} hops · {chain.fax_hops} fax</span>
+              <span>{x.path}</span>
+              <span className="text-amber-700">{x.hops(chain.total_hops, chain.fax_hops)}</span>
             </div>
             <ol className="mt-3 flex flex-wrap items-center gap-y-2">
               {path.map((p, k) => (
                 <li key={k} className="flex items-center">
                   {k > 0 && (
                     <span className="px-2 font-mono text-[11px] text-amber-700">
-                      {p.bounce ? 'bounced' : p.via} →
+                      {p.bounce ? x.bounced : p.via} →
                     </span>
                   )}
                   <span
@@ -338,7 +387,7 @@ export default function TriageHome() {
                   >
                     <span className="block text-sm font-semibold">{p.label}</span>
                     <span className="block font-mono text-[11px] text-slate-500">
-                      day {p.day}{p.now ? ' · now' : ''}
+                      {x.dayN(p.day)}{p.now ? ` · ${x.now}` : ''}
                     </span>
                   </span>
                 </li>
@@ -349,24 +398,24 @@ export default function TriageHome() {
           <section className="rounded-xl border border-slate-200 bg-white">
             <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
               <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                Matched evaluators
+                {x.evaluators}
               </span>
               <div className="flex gap-1.5 text-xs font-semibold">
-                <button aria-pressed={prefs.requireMedicaid} onClick={() => setPrefs((p) => ({ ...p, requireMedicaid: !p.requireMedicaid }))} className={chip(prefs.requireMedicaid)}>Medicaid</button>
-                <button aria-pressed={prefs.requireBilingual} onClick={() => setPrefs((p) => ({ ...p, requireBilingual: !p.requireBilingual }))} className={chip(prefs.requireBilingual)}>Spanish</button>
-                <button aria-pressed={prefs.teleAssessmentOk} onClick={() => setPrefs((p) => ({ ...p, teleAssessmentOk: !p.teleAssessmentOk }))} className={chip(prefs.teleAssessmentOk)}>Tele-eval OK</button>
+                <button aria-pressed={prefs.requireMedicaid} onClick={() => setPrefs((p) => ({ ...p, requireMedicaid: !p.requireMedicaid }))} className={chip(prefs.requireMedicaid)}>{x.medicaid}</button>
+                <button aria-pressed={prefs.requireBilingual} onClick={() => setPrefs((p) => ({ ...p, requireBilingual: !p.requireBilingual }))} className={chip(prefs.requireBilingual)}>{x.spanish}</button>
+                <button aria-pressed={prefs.teleAssessmentOk} onClick={() => setPrefs((p) => ({ ...p, teleAssessmentOk: !p.teleAssessmentOk }))} className={chip(prefs.teleAssessmentOk)}>{x.tele}</button>
               </div>
             </div>
             <table className="w-full border-t border-slate-100 text-left text-sm">
               <thead className="text-[10px] uppercase tracking-wide text-slate-500">
                 <tr>
                   <th className="px-4 py-2">#</th>
-                  <th className="py-2">Provider</th>
-                  <th className="py-2 pr-4">Drive</th>
-                  <th className="py-2 pr-4">Bus</th>
-                  <th className="py-2 pr-4">Typical wait</th>
-                  <th className="py-2 pr-4">Modelled total</th>
-                  <th className="px-4 py-2 text-right">Fit</th>
+                  <th className="py-2">{x.hProvider}</th>
+                  <th className="py-2 pr-4">{x.hDrive}</th>
+                  <th className="py-2 pr-4">{x.hBus}</th>
+                  <th className="py-2 pr-4">{x.hWait}</th>
+                  <th className="py-2 pr-4">{x.hTotal}</th>
+                  <th className="px-4 py-2 text-right">{x.hFit}</th>
                 </tr>
               </thead>
               <tbody>
@@ -384,13 +433,14 @@ export default function TriageHome() {
                         <button className="text-left" aria-pressed={sel} onClick={() => setRowId(o.id)}>
                           <span className="block font-semibold">{o.evalHub.name}</span>
                           <span className="block text-xs text-slate-500">
-                            {[o.bilingualVerified ? 'Bilingual' : null, o.medicaidVerified ? 'Medicaid' : null, o.teleAssessmentRecommended ? 'tele-eval' : null]
+                            {[o.bilingualVerified ? x.tagBilingual : null, o.medicaidVerified ? x.tagMedicaid : null, o.teleAssessmentRecommended ? x.tagTele : null]
                               .filter(Boolean)
                               .join(' · ') || o.evalHub.specialty}
                           </span>
                         </button>
                       </td>
-                      <td className={`py-3 pr-4 font-mono ${t.driveMinutes > 90 ? 'text-amber-700' : ''}`}>{fmtMin(t.driveMinutes)}</td>
+                      <td className={`py-3 pr-4 font-mono ${t.driveMinutes > 90 ? 'text-amber-700' : ''}`}>{fmtMin(t.driveMinutes)}{t.driveSource === 'google_maps_mcp' && <span className="ml-1 rounded bg-indigo-50 px-1 text-[10px] font-semibold text-indigo-700">Google Maps</span>}
+                        <a href={gm([chain.tract_lat, chain.tract_lon], [o.evalHub.latitude, o.evalHub.longitude], t.recommendedMode)} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="mt-0.5 block whitespace-nowrap font-sans text-[10px] font-semibold text-indigo-700 underline">{x.mapsLink}</a></td>
                       <td className="py-3 pr-4 font-mono">{t.transitAvailable && t.transitMinutes ? fmtMin(t.transitMinutes) : '—'}</td>
                       <td className="py-3 pr-4 font-mono">{o.evalHub.median_internal_wait_days} d</td>
                       <td className={`py-3 pr-4 font-mono ${o.totalExpectedDays <= 45 ? 'text-emerald-700' : 'text-amber-700'}`}>
@@ -401,18 +451,87 @@ export default function TriageHome() {
                   );
                 })}
                 {rows.length === 0 && (
-                  <tr><td colSpan={7} className="px-4 py-4 text-sm text-slate-500">No evaluator passes these filters. Turn one off.</td></tr>
+                  <tr><td colSpan={7} className="px-4 py-4 text-sm text-slate-500">{x.noneMatch}</td></tr>
                 )}
               </tbody>
             </table>
-            <p className="border-t border-slate-100 px-4 py-2 text-[11px] text-slate-500">
-              Amber drive time = more than 90 minutes away; tele-eval is the realistic option. Drive and bus minutes are estimates from straight-line distance (assumed speeds). Typical wait is the
-              provider's median internal wait in the synthetic data. Modelled total is the whole path under our
-              routing rule, not an observed result. Ranking uses clock, age, Medicaid, language and distance only.
-            </p>
+            <p className="border-t border-slate-100 px-4 py-2 text-[11px] text-slate-500">{x.foot}</p>
+          </section>
+
+          <section className="relative isolate z-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <h2 className="sr-only">{x.mapTitle}</h2>
+            <CaseMap chain={chain} selectedOption={chosen} allProviders={state.providers} onAskMapsMcp={adkUrl.trim() ? () => openAgents('maps') : undefined} />
+            {chosen && (
+              <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 px-4 py-2 text-xs">
+                <a
+                  href={gm([chain.tract_lat, chain.tract_lon], [chosen.therapyVendor.latitude, chosen.therapyVendor.longitude], chosen.evalTravel.recommendedMode, [chosen.evalHub.latitude, chosen.evalHub.longitude])}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-md bg-indigo-600 px-3 py-1.5 font-semibold text-white hover:bg-indigo-700"
+                >
+                  {x.mapsFull}
+                </a>
+                <span className="text-slate-500">{x.mapsNote}</span>
+              </div>
+            )}
           </section>
         </main>
       </div>
+
+      {/* Side tab: always visible, opens the agents panel */}
+      {!agentsOpen && (
+        <button
+          onClick={() => openAgents()}
+          aria-label={x.agentsTitle}
+          className="fixed right-0 top-1/2 z-[1500] -translate-y-1/2 rounded-l-lg bg-teal-700 px-2 py-4 text-xs font-bold tracking-wide text-white shadow-lg hover:bg-teal-800"
+          style={{ writingMode: 'vertical-rl' }}
+        >
+          {x.agents}
+        </button>
+      )}
+      {agentsEverOpened && (
+        <div className={agentsOpen ? 'fixed inset-0 z-[2000] flex justify-end' : 'hidden'} role="dialog" aria-modal="true" aria-label={x.agentsTitle}>
+          <button className="absolute inset-0 bg-slate-900/40" aria-label={x.close} onClick={() => setAgentsOpen(false)} tabIndex={-1} />
+          <div className="relative h-full w-[min(1180px,96vw)] overflow-y-auto bg-slate-50 p-4 shadow-2xl">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-base font-bold">{x.agentsTitle}</h2>
+              <button onClick={() => setAgentsOpen(false)} className="rounded-md border border-slate-300 bg-white px-3 py-1 text-sm font-semibold">
+                {x.close}
+              </button>
+            </div>
+            <div role="tablist" className="mb-3 flex gap-2">
+              {([['maps', x.tabMaps], ['audit', x.tabAudit]] as ['maps' | 'audit', string][]).filter(([k]) => k === 'audit' || adkUrl.trim()).map(([k, l]) => (
+                <button
+                  key={k}
+                  role="tab"
+                  aria-selected={agentTab === k}
+                  onClick={() => setAgentTab(k)}
+                  className={`rounded-md px-3 py-1.5 text-sm font-semibold ${agentTab === k ? 'bg-slate-900 text-white' : 'border border-slate-300 bg-white text-slate-700'}`}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
+            <div className={agentTab === 'maps' && adkUrl.trim() ? 'mx-auto max-w-[420px]' : 'hidden'}>
+              <AgentSidebar
+                isOpen
+                onToggle={() => setAgentsOpen(false)}
+                lang={lang}
+                stateData={state}
+                selectedChain={chain}
+                selectedOption={chosen}
+                adkUrl={adkUrl}
+                appName={appName}
+                onSaveConfig={(u, a) => { setAdkUrl(u); setAppName(a); }}
+                onApplyAgentBrief={applyAgentBrief}
+              />
+            </div>
+            <div className={agentTab === 'audit' ? '' : 'hidden'}>
+              <AgentStage />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

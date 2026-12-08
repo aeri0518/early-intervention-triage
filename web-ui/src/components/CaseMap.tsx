@@ -18,7 +18,7 @@ interface CaseMapProps {
   chain: ReferralChain;
   selectedOption: CandidatePathwayOption | null;
   allProviders: ProviderNode[];
-  onAskMapsMcp: () => void;
+  onAskMapsMcp?: () => void;
 }
 
 function makeCircleDivIcon(label: string, bg: string, border: string, size = 28) {
@@ -60,17 +60,41 @@ export const CaseMap: React.FC<CaseMapProps> = ({
       scrollWheelZoom: false,
     });
 
-    // Clean light clinical basemap (Carto Positron — crisp, low visual clutter)
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
-      subdomains: 'abcd',
-      maxZoom: 19,
-    }).addTo(map);
-
     layerGroupRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
+    let cancelled = false;
+    const controller = new AbortController();
+
+    const addFallbackTiles = () => {
+      if (cancelled) return;
+      // US-government public-domain basemap fallback when Cloud Run Google Map Tiles proxy is unavailable
+      L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Map: USGS The National Map',
+        maxNativeZoom: 16,
+        maxZoom: 18,
+      }).addTo(map);
+    };
+
+    fetch('/api/maptiles/status', { signal: controller.signal })
+      .then(async (res) => {
+        if (!res.ok || !res.headers.get('content-type')?.includes('application/json')) {
+          throw new Error('Map tiles proxy unavailable');
+        }
+        const data = (await res.json()) as { ok?: boolean };
+        if (!data.ok) throw new Error('Map tiles proxy not ready');
+        if (cancelled) return;
+        L.tileLayer('/api/maptiles/{z}/{x}/{y}', {
+          attribution: 'Map data &copy; Google',
+          maxNativeZoom: 20,
+          maxZoom: 20,
+        }).addTo(map);
+      })
+      .catch(() => addFallbackTiles());
+
     return () => {
+      cancelled = true;
+      controller.abort();
       map.remove();
       mapRef.current = null;
       layerGroupRef.current = null;
@@ -492,14 +516,16 @@ export const CaseMap: React.FC<CaseMapProps> = ({
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={onAskMapsMcp}
-              className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-700 shadow-sm transition hover:bg-indigo-50"
-            >
-              <Sparkles className="h-3 w-3" />
-              Check DRIVE/WALK via Maps MCP Agent
-            </button>
+            {onAskMapsMcp && (
+              <button
+                type="button"
+                onClick={onAskMapsMcp}
+                className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-700 shadow-sm transition hover:bg-indigo-50"
+              >
+                <Sparkles className="h-3 w-3" />
+                Check DRIVE/WALK via Maps MCP Agent
+              </button>
+            )}
           </div>
 
           <div
