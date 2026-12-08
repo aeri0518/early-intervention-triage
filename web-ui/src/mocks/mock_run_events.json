@@ -1,0 +1,547 @@
+[
+  {
+    "_mock": true,
+    "id": "mock0001",
+    "invocationId": "e-mock-0000-0000-0000-000000000001",
+    "author": "triage_agent",
+    "timestamp": 1796731201.7,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "id": "adk-mock-call-0001",
+            "name": "bigquery_execute_sql",
+            "args": {
+              "query": "SELECT provider_id, median_internal_wait_days, active_waitlist_count\nFROM `a4i_early_intervention.care_nodes`  -- table name assumed, not verified\nWHERE node_role = 'Multidisciplinary_Eval_Hub'\n  AND accepts_medicaid AND bilingual_services_listed AND part_c_vendor_enrolled\n  AND SUBSTR(provider_id, 1, 12) = 'SYN-PROV-MS-'\nORDER BY median_internal_wait_days, provider_id"
+            }
+          }
+        }
+      ]
+    },
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {}
+    },
+    "partial": false,
+    "_mock_notes": "Tool name is the NEUTRAL placeholder 'bigquery_execute_sql'. R3 verified that an MCP tool takes the MCP server's tool name (plus optional tool_name_prefix); the hosted BigQuery MCP tool name 'execute_sql' is only medium confidence and no prefix has been chosen. Replace with a real dump (R3 row 1.6). Table name is assumed."
+  },
+  {
+    "_mock": true,
+    "id": "mock0002",
+    "invocationId": "e-mock-0000-0000-0000-000000000001",
+    "author": "triage_agent",
+    "timestamp": 1796731203.4,
+    "content": {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "id": "adk-mock-call-0001",
+            "name": "bigquery_execute_sql",
+            "response": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "[{\"provider_id\": \"SYN-PROV-MS-019\", \"median_internal_wait_days\": 7, \"active_waitlist_count\": 9}, {\"provider_id\": \"SYN-PROV-MS-017\", \"median_internal_wait_days\": 9, \"active_waitlist_count\": 12}, {\"provider_id\": \"SYN-PROV-MS-020\", \"median_internal_wait_days\": 9, \"active_waitlist_count\": 12}, {\"provider_id\": \"SYN-PROV-MS-018\", \"median_internal_wait_days\": 11, \"active_waitlist_count\": 15}, {\"provider_id\": \"SYN-PROV-MS-013\", \"median_internal_wait_days\": 24, \"active_waitlist_count\": 54}, {\"provider_id\": \"SYN-PROV-MS-015\", \"median_internal_wait_days\": 34, \"active_waitlist_count\": 72}]"
+                }
+              ],
+              "structuredContent": {
+                "rows": [
+                  {
+                    "provider_id": "SYN-PROV-MS-019",
+                    "median_internal_wait_days": 7,
+                    "active_waitlist_count": 9
+                  },
+                  {
+                    "provider_id": "SYN-PROV-MS-017",
+                    "median_internal_wait_days": 9,
+                    "active_waitlist_count": 12
+                  },
+                  {
+                    "provider_id": "SYN-PROV-MS-020",
+                    "median_internal_wait_days": 9,
+                    "active_waitlist_count": 12
+                  },
+                  {
+                    "provider_id": "SYN-PROV-MS-018",
+                    "median_internal_wait_days": 11,
+                    "active_waitlist_count": 15
+                  },
+                  {
+                    "provider_id": "SYN-PROV-MS-013",
+                    "median_internal_wait_days": 24,
+                    "active_waitlist_count": 54
+                  },
+                  {
+                    "provider_id": "SYN-PROV-MS-015",
+                    "median_internal_wait_days": 34,
+                    "active_waitlist_count": 72
+                  }
+                ]
+              },
+              "isError": false
+            }
+          }
+        }
+      ]
+    },
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {}
+    },
+    "partial": false,
+    "_mock_notes": "Response uses the dumped MCP CallToolResult shape (content[], structuredContent, isError) per R3 row 1.8; which of content or structuredContent carries rows in the real server is NOT verified. Values are real MS hub values from the bundle (6 bilingual + Medicaid eval hubs), not a BigQuery result."
+  },
+  {
+    "_mock": true,
+    "id": "mock0003",
+    "invocationId": "e-mock-0000-0000-0000-000000000001",
+    "author": "triage_agent",
+    "timestamp": 1796731205.1,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "id": "adk-mock-call-0002",
+            "name": "trace_referral_chains_gql",
+            "args": {
+              "state_code": "MS",
+              "min_hops": 2,
+              "max_hops": 4,
+              "ceiling_days": 45,
+              "min_total_hops_reported": 3,
+              "limit": 5
+            }
+          }
+        }
+      ]
+    },
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {}
+    },
+    "partial": false
+  },
+  {
+    "_mock": true,
+    "id": "mock0004",
+    "invocationId": "e-mock-0000-0000-0000-000000000001",
+    "author": "triage_agent",
+    "timestamp": 1796731206.8,
+    "content": {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "id": "adk-mock-call-0002",
+            "name": "trace_referral_chains_gql",
+            "response": {
+              "query": "GRAPH a4i_early_intervention.ReferralGraph\nMATCH (clinic:CareNode)-[hops:ReferralHandoff]->{2,4}(vendor:CareNode)\nWHERE clinic.node_role = 'Screening_Pediatric_Clinic'\n  AND vendor.node_role = 'EI_Therapy_Vendor'\n  AND clinic.provider_id LIKE 'SYN-PROV-MS-%'\nLET first_case = MIN(hops.case_chain_id),\n    last_case  = MAX(hops.case_chain_id)\nFILTER first_case = last_case\nLET case_chain_id    = first_case,\n    total_hops       = COUNT(hops),\n    chain_wait_days  = SUM(hops.handoff_wait_days),\n    fax_hops         = SUM(IF(hops.transmission_channel = 'paper_fax', 1, 0)),\n    path             = ARRAY_CONCAT(ARRAY_AGG(hops.source_provider_id), [vendor.provider_id]),\n    channels         = ARRAY_AGG(hops.transmission_channel),\n    hop_wait_days    = ARRAY_AGG(hops.handoff_wait_days)\nFILTER total_hops >= 3 AND chain_wait_days > 45\nRETURN case_chain_id, total_hops, fax_hops, chain_wait_days, path, channels, hop_wait_days\nORDER BY chain_wait_days DESC, case_chain_id\nLIMIT 5",
+              "query_status": "template",
+              "executed": false,
+              "rows": [
+                {
+                  "case_chain_id": "CHAIN-MS-005",
+                  "total_hops": 4,
+                  "fax_hops": 2,
+                  "chain_wait_days": 77,
+                  "path": [
+                    "SYN-PROV-MS-005",
+                    "SYN-PROV-MS-009",
+                    "SYN-PROV-MS-013",
+                    "SYN-PROV-MS-025",
+                    "SYN-PROV-MS-030"
+                  ],
+                  "channels": [
+                    "phone_voicemail",
+                    "paper_fax",
+                    "paper_fax",
+                    "ehr_electronic_portal"
+                  ],
+                  "hop_wait_days": [
+                    14,
+                    23,
+                    21,
+                    19
+                  ]
+                },
+                {
+                  "case_chain_id": "CHAIN-MS-009",
+                  "total_hops": 4,
+                  "fax_hops": 3,
+                  "chain_wait_days": 76,
+                  "path": [
+                    "SYN-PROV-MS-001",
+                    "SYN-PROV-MS-009",
+                    "SYN-PROV-MS-013",
+                    "SYN-PROV-MS-017",
+                    "SYN-PROV-MS-029"
+                  ],
+                  "channels": [
+                    "paper_fax",
+                    "paper_fax",
+                    "paper_fax",
+                    "ehr_electronic_portal"
+                  ],
+                  "hop_wait_days": [
+                    13,
+                    22,
+                    24,
+                    17
+                  ]
+                },
+                {
+                  "case_chain_id": "CHAIN-MS-029",
+                  "total_hops": 4,
+                  "fax_hops": 3,
+                  "chain_wait_days": 76,
+                  "path": [
+                    "SYN-PROV-MS-005",
+                    "SYN-PROV-MS-009",
+                    "SYN-PROV-MS-013",
+                    "SYN-PROV-MS-017",
+                    "SYN-PROV-MS-029"
+                  ],
+                  "channels": [
+                    "paper_fax",
+                    "paper_fax",
+                    "paper_fax",
+                    "ehr_electronic_portal"
+                  ],
+                  "hop_wait_days": [
+                    12,
+                    23,
+                    24,
+                    17
+                  ]
+                },
+                {
+                  "case_chain_id": "CHAIN-MS-043",
+                  "total_hops": 4,
+                  "fax_hops": 3,
+                  "chain_wait_days": 76,
+                  "path": [
+                    "SYN-PROV-MS-003",
+                    "SYN-PROV-MS-011",
+                    "SYN-PROV-MS-015",
+                    "SYN-PROV-MS-019",
+                    "SYN-PROV-MS-028"
+                  ],
+                  "channels": [
+                    "paper_fax",
+                    "paper_fax",
+                    "paper_fax",
+                    "ehr_electronic_portal"
+                  ],
+                  "hop_wait_days": [
+                    14,
+                    23,
+                    24,
+                    15
+                  ]
+                },
+                {
+                  "case_chain_id": "CHAIN-MS-004",
+                  "total_hops": 4,
+                  "fax_hops": 3,
+                  "chain_wait_days": 75,
+                  "path": [
+                    "SYN-PROV-MS-004",
+                    "SYN-PROV-MS-012",
+                    "SYN-PROV-MS-016",
+                    "SYN-PROV-MS-020",
+                    "SYN-PROV-MS-029"
+                  ],
+                  "channels": [
+                    "paper_fax",
+                    "paper_fax",
+                    "paper_fax",
+                    "ehr_electronic_portal"
+                  ],
+                  "hop_wait_days": [
+                    13,
+                    22,
+                    23,
+                    17
+                  ]
+                }
+              ],
+              "row_count": 5,
+              "elapsed_ms": 1840,
+              "elapsed_ms_status": "mock_value",
+              "rows_source": "built from MS chains in ui_data_bundle.json (statewide top 5 of 26 breaching chains with >=3 hops, ordered by chain_wait_days); not returned by BigQuery",
+              "template_caveats": [
+                "Graph, node label, edge label and property names are copied from the Streamlit app's canned template, not checked against the real BigQuery schema.",
+                "Horizontal aggregation over a group variable in LET (MIN, MAX, SUM, COUNT, ARRAY_AGG) and ARRAY_AGG ordering along the path are unverified in BigQuery GQL.",
+                "R3 row 5.2: whether the hosted MCP execute_sql accepts GQL is unverified; this tool carries the GQL itself."
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {}
+    },
+    "partial": false,
+    "_mock_notes": "Custom-tool response is a dict with explicit keys query/rows/row_count/elapsed_ms (R3 row 1.9: key survival not verified in a real run)."
+  },
+  {
+    "_mock": true,
+    "id": "mock0005",
+    "invocationId": "e-mock-0000-0000-0000-000000000001",
+    "author": "triage_agent",
+    "timestamp": 1796731208.5,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "For tract 28027950700 (Coahoma County) the route that fits the 45-day ceiling is SYN-PROV-MS-002 to SYN-PROV-MS-011 to SYN-PROV-MS-019 to SYN-PROV-MS-028, modeled at 19 days (26 days of buffer); on observed handoff times it is closer to 35 days (about 10 days of buffer). Two things the coordinator should know before relying on it. First, the first hop into SYN-PROV-MS-011 is assumed: the referral log has no edge from SYN-PROV-MS-002 to SYN-PROV-MS-011, although MS-011 does receive e-portal referrals from two other clinics. Hops 2 and 3 are observed e-portal links. Second, the evaluation hub is 203.6 km away, while the nearest bilingual, Medicaid-accepting hub (SYN-PROV-MS-013) is 51.8 km away. That hub only appears on paper_fax links in the log (19 to 24 days per handoff), so it is unlikely to meet 45 days. The family also faces about 205 km to the therapy vendor either way, so a transport or tele-evaluation plan is needed. The graph query shows why a flat list misleads: SYN-PROV-MS-011 has a 5-day median wait, yet 7 of 11 chains routed through it exceed 45 days. All provider and referral data here are synthetic. This is a mock run, not the deployed agent."
+        }
+      ]
+    },
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {}
+    },
+    "partial": false
+  },
+  {
+    "_mock": true,
+    "id": "mock0006",
+    "invocationId": "e-mock-0000-0000-0000-000000000001",
+    "author": "brief_agent",
+    "timestamp": 1796731210.2,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "{\"schema_version\": \"mock-0.1\", \"synthetic\": true, \"synthetic_label\": \"100% [Synthetic]: SYN-PROV-*/SYN-PARTC-* providers, referral logs and wait times are synthetic; census tract attributes are from ACS.\", \"state_code\": \"MS\", \"case_chain_id\": \"MOCK-CASE-MS-0001\", \"case_chain_id_note\": \"new mock referral; not a chain in the bundle\", \"comparison_chain_id\": \"CHAIN-MS-043\", \"comparison_chain_days\": 76, \"tract_geoid\": \"28027950700\", \"county_name\": \"Coahoma County\", \"child_age_months\": 31, \"months_until_36m_cliff\": 5, \"concern_domain\": \"Expressive Speech/Language\", \"requirements\": {\"medicaid\": true, \"bilingual\": true}, \"recommended_route\": {\"provider_sequence\": [\"SYN-PROV-MS-002\", \"SYN-PROV-MS-011\", \"SYN-PROV-MS-019\", \"SYN-PROV-MS-028\"], \"hops\": [{\"hop\": 1, \"from_id\": \"SYN-PROV-MS-002\", \"to_id\": \"SYN-PROV-MS-011\", \"from_name\": \"Clarksdale Well-Child Pediatric Screening Group #02 [Synthetic]\", \"to_name\": \"Indianola Regional Part C Intake & Service Coordination Desk #11 [Synthetic]\", \"channel\": \"ehr_electronic_portal\", \"edge_status\": \"ASSUMED\", \"edge_basis\": \"no SYN-PROV-MS-002->SYN-PROV-MS-011 edge exists in the referral log on any channel; analog used for observed estimate: e-portal edges from other clinics into SYN-PROV-MS-011 (4 chains, mean 7 d)\", \"wait_days\": 5, \"wait_days_basis\": \"modeled_node_median (max(floor, target.median_internal_wait_days), floor 4/8/5)\", \"observed_handoff_wait_days\": null, \"observed_analog_wait_days\": [9, 8, 6, 5], \"cumulative_days\": 5, \"breach_at_hop\": false}, {\"hop\": 2, \"from_id\": \"SYN-PROV-MS-011\", \"to_id\": \"SYN-PROV-MS-019\", \"from_name\": \"Indianola Regional Part C Intake & Service Coordination Desk #11 [Synthetic]\", \"to_name\": \"Greenwood Developmental-Behavioral & Speech Evaluation Center #19 [Synthetic]\", \"channel\": \"ehr_electronic_portal\", \"edge_status\": \"OBSERVED\", \"edge_basis\": \"edge present in referral log on channel ehr_electronic_portal in 2 chain(s): CHAIN-MS-007, CHAIN-MS-027\", \"wait_days\": 8, \"wait_days_basis\": \"modeled_node_median (max(floor, target.median_internal_wait_days), floor 4/8/5)\", \"observed_handoff_wait_days\": [14, 13], \"observed_analog_wait_days\": null, \"cumulative_days\": 13, \"breach_at_hop\": false}, {\"hop\": 3, \"from_id\": \"SYN-PROV-MS-019\", \"to_id\": \"SYN-PROV-MS-028\", \"from_name\": \"Greenwood Developmental-Behavioral & Speech Evaluation Center #19 [Synthetic]\", \"to_name\": \"Greenville Early Childhood Speech, Occupational & Physical Therapy Organization #28 [Synthetic]\", \"channel\": \"ehr_electronic_portal\", \"edge_status\": \"OBSERVED\", \"edge_basis\": \"edge present in referral log on channel ehr_electronic_portal in 3 chain(s): CHAIN-MS-043, CHAIN-MS-023, CHAIN-MS-003\", \"wait_days\": 6, \"wait_days_basis\": \"modeled_node_median (max(floor, target.median_internal_wait_days), floor 4/8/5)\", \"observed_handoff_wait_days\": [15, 14, 14], \"observed_analog_wait_days\": null, \"cumulative_days\": 19, \"breach_at_hop\": false}], \"total_expected_days_modeled\": 19, \"total_expected_days_observed_edge_estimate\": 34.8, \"observed_edge_estimate_method\": \"sum of mean observed e-portal handoff days: hop1 analog into SYN-PROV-MS-011, hop2 and hop3 observed edges\", \"ceiling_days\": 45, \"buffer_days_modeled\": 26, \"buffer_days_observed_edge_estimate\": 10.2, \"has_assumed_hop\": true, \"assumed_hop_numbers\": [1], \"reason_text\": \"Lowest modeled days among bilingual, Medicaid-accepting evaluation hubs (19 d via SYN-PROV-MS-019 vs 35 d via the nearest hub SYN-PROV-MS-013). The nearest hub's observed referral links are all paper_fax (12 handoffs, 19 to 24 days each), so on observed data it cannot meet 45 days. Hop 1 (SYN-PROV-MS-002 to SYN-PROV-MS-011) is an assumed e-portal link; no such edge exists in the referral log. The route code does not penalize evaluation-hub distance when the therapy vendor is farther, and every bilingual, Medicaid-accepting therapy vendor is at least 205 km from this tract.\"}, \"distances\": {\"nearest_hub_id\": \"SYN-PROV-MS-013\", \"nearest_hub_km\": 51.8, \"chosen_hub_id\": \"SYN-PROV-MS-019\", \"chosen_hub_km\": 203.6, \"extra_km_vs_nearest\": 151.8, \"vendor_id\": \"SYN-PROV-MS-028\", \"vendor_km\": 205.5, \"max_family_travel_km\": 205.5, \"distance_method\": \"haversine straight-line km, not road distance\"}, \"alternative_via_nearest_hub\": {\"hub_id\": \"SYN-PROV-MS-013\", \"total_expected_days_modeled\": 35, \"buffer_days_modeled\": 10, \"observed_links_channel\": \"paper_fax only\", \"observed_handoff_days_range\": [19, 24]}, \"trap_flags\": [{\"id\": \"limited_english_rate_zero\", \"applied\": true, \"detail\": \"ACS limited_english_rate is 0.0 in all 64 MS tracts; not used as a language-need signal. Bilingual match uses provider bilingual_services_listed plus the coordinator's own toggle.\"}, {\"id\": \"nsch_statewide_fanout\", \"applied\": true, \"detail\": \"NSCH kept at Statewide grain (6 strata); not joined to tracts, so no 6x duplication.\"}, {\"id\": \"case_chain_id_correlation\", \"applied\": true, \"detail\": \"Variable-length paths kept only when every hop shares one case_chain_id.\"}, {\"id\": \"audit_columns_excluded_from_routing\", \"applied\": true, \"detail\": \"audit_* / post_audit_* fields were not read until after the route was chosen.\"}, {\"id\": \"zero_vehicle_alert\", \"applied\": true, \"detail\": \"no_vehicle_pct 20.3 and max family travel 205.5 km: coordinator should authorize Medicaid transport or a tele-evaluation.\"}, {\"id\": \"age_36_month_cliff\", \"applied\": true, \"detail\": \"31 months: 5 months until Part C eligibility ends; start concurrent Part B notice.\"}], \"post_output_audit\": {\"used_in_routing\": false, \"joined_after_route_selection\": true, \"heading\": \"Post-output audit: not used in routing\", \"tract_post_audit\": {\"post_audit_black_pct\": 97.7, \"post_audit_hispanic_pct\": 0.0, \"post_audit_white_pct\": 1.3}, \"state_equity_audit\": [{\"ifsp_status\": \"Breached (>45 days)\", \"episodes\": 26, \"avg_tract_poverty_pct\": 31.1, \"avg_no_vehicle_pct\": 11.9, \"audit_black_pct\": 75.5, \"audit_hispanic_pct\": 1.6, \"audit_asian_pct\": 0.3, \"audit_indigenous_pct\": 0.2, \"audit_white_pct\": 21.8}, {\"ifsp_status\": \"Timely (<=45 days)\", \"episodes\": 18, \"avg_tract_poverty_pct\": 31.5, \"avg_no_vehicle_pct\": 10.5, \"audit_black_pct\": 79.2, \"audit_hispanic_pct\": 1.9, \"audit_asian_pct\": 0.2, \"audit_indigenous_pct\": 0.1, \"audit_white_pct\": 18.1}]}, \"caregiver_note\": {\"en\": {\"text\": \"Hello. This is an early-intervention plan for your 31-month-old (speech and language), shown with synthetic demo data. Your coordinator estimates 19 to 35 days from referral to your family service plan, inside the 45-day federal limit. This is an estimate, and one step still needs the coordinator's confirmation.\\n1. Days 1 to 5: the Indianola intake desk confirms your Medicaid coverage and your language preference.\\n2. By about day 13: a bilingual developmental evaluation at the Greenwood evaluation center, about 204 km (126 miles) from your home.\\n3. By about day 19: your family service plan (IFSP) is written and therapy is arranged.\\nThe trip is long. Your coordinator will talk with you about Medicaid transportation or a video visit before anything is booked. Your child turns 3 in 5 months, so call your coordinator if any step is late.\", \"language\": \"en\"}, \"es\": {\"text\": \"Hola. Este es un plan de intervención temprana para su hijo de 31 meses (habla y lenguaje), mostrado con datos sintéticos de demostración. Su coordinador estima de 19 a 35 días desde la referencia hasta su plan de servicios familiares, dentro del límite federal de 45 días. Es un cálculo aproximado y un paso todavía necesita la confirmación del coordinador.\\n1. Días 1 a 5: la oficina de admisión de Indianola confirma su cobertura de Medicaid y su idioma preferido.\\n2. Alrededor del día 13: evaluación del desarrollo en español en el centro de evaluación de Greenwood, a unos 204 km (126 millas) de su casa.\\n3. Alrededor del día 19: se redacta su plan de servicios familiares (IFSP) y se organiza la terapia.\\nEl viaje es largo. Su coordinador hablará con usted sobre el transporte de Medicaid o una visita por video antes de reservar nada. Su hijo cumple 3 años en 5 meses, así que llame a su coordinador si algún paso se retrasa.\", \"language\": \"es\", \"translation_status\": \"machine_translated_pending_bilingual_review\", \"reviewed_by_bilingual_staff\": false}}, \"human_signoff\": {\"required\": true, \"signed\": false}, \"provenance\": {\"mode\": \"mock\", \"note\": \"Hand-built from ui_data_bundle.json (MS). Nothing here came from a deployed agent or a BigQuery run.\"}}"
+        }
+      ]
+    },
+    "actions": {
+      "stateDelta": {
+        "brief": {
+          "schema_version": "mock-0.1",
+          "synthetic": true,
+          "synthetic_label": "100% [Synthetic]: SYN-PROV-*/SYN-PARTC-* providers, referral logs and wait times are synthetic; census tract attributes are from ACS.",
+          "state_code": "MS",
+          "case_chain_id": "MOCK-CASE-MS-0001",
+          "case_chain_id_note": "new mock referral; not a chain in the bundle",
+          "comparison_chain_id": "CHAIN-MS-043",
+          "comparison_chain_days": 76,
+          "tract_geoid": "28027950700",
+          "county_name": "Coahoma County",
+          "child_age_months": 31,
+          "months_until_36m_cliff": 5,
+          "concern_domain": "Expressive Speech/Language",
+          "requirements": {
+            "medicaid": true,
+            "bilingual": true
+          },
+          "recommended_route": {
+            "provider_sequence": [
+              "SYN-PROV-MS-002",
+              "SYN-PROV-MS-011",
+              "SYN-PROV-MS-019",
+              "SYN-PROV-MS-028"
+            ],
+            "hops": [
+              {
+                "hop": 1,
+                "from_id": "SYN-PROV-MS-002",
+                "to_id": "SYN-PROV-MS-011",
+                "from_name": "Clarksdale Well-Child Pediatric Screening Group #02 [Synthetic]",
+                "to_name": "Indianola Regional Part C Intake & Service Coordination Desk #11 [Synthetic]",
+                "channel": "ehr_electronic_portal",
+                "edge_status": "ASSUMED",
+                "edge_basis": "no SYN-PROV-MS-002->SYN-PROV-MS-011 edge exists in the referral log on any channel; analog used for observed estimate: e-portal edges from other clinics into SYN-PROV-MS-011 (4 chains, mean 7 d)",
+                "wait_days": 5,
+                "wait_days_basis": "modeled_node_median (max(floor, target.median_internal_wait_days), floor 4/8/5)",
+                "observed_handoff_wait_days": null,
+                "observed_analog_wait_days": [
+                  9,
+                  8,
+                  6,
+                  5
+                ],
+                "cumulative_days": 5,
+                "breach_at_hop": false
+              },
+              {
+                "hop": 2,
+                "from_id": "SYN-PROV-MS-011",
+                "to_id": "SYN-PROV-MS-019",
+                "from_name": "Indianola Regional Part C Intake & Service Coordination Desk #11 [Synthetic]",
+                "to_name": "Greenwood Developmental-Behavioral & Speech Evaluation Center #19 [Synthetic]",
+                "channel": "ehr_electronic_portal",
+                "edge_status": "OBSERVED",
+                "edge_basis": "edge present in referral log on channel ehr_electronic_portal in 2 chain(s): CHAIN-MS-007, CHAIN-MS-027",
+                "wait_days": 8,
+                "wait_days_basis": "modeled_node_median (max(floor, target.median_internal_wait_days), floor 4/8/5)",
+                "observed_handoff_wait_days": [
+                  14,
+                  13
+                ],
+                "observed_analog_wait_days": null,
+                "cumulative_days": 13,
+                "breach_at_hop": false
+              },
+              {
+                "hop": 3,
+                "from_id": "SYN-PROV-MS-019",
+                "to_id": "SYN-PROV-MS-028",
+                "from_name": "Greenwood Developmental-Behavioral & Speech Evaluation Center #19 [Synthetic]",
+                "to_name": "Greenville Early Childhood Speech, Occupational & Physical Therapy Organization #28 [Synthetic]",
+                "channel": "ehr_electronic_portal",
+                "edge_status": "OBSERVED",
+                "edge_basis": "edge present in referral log on channel ehr_electronic_portal in 3 chain(s): CHAIN-MS-043, CHAIN-MS-023, CHAIN-MS-003",
+                "wait_days": 6,
+                "wait_days_basis": "modeled_node_median (max(floor, target.median_internal_wait_days), floor 4/8/5)",
+                "observed_handoff_wait_days": [
+                  15,
+                  14,
+                  14
+                ],
+                "observed_analog_wait_days": null,
+                "cumulative_days": 19,
+                "breach_at_hop": false
+              }
+            ],
+            "total_expected_days_modeled": 19,
+            "total_expected_days_observed_edge_estimate": 34.8,
+            "observed_edge_estimate_method": "sum of mean observed e-portal handoff days: hop1 analog into SYN-PROV-MS-011, hop2 and hop3 observed edges",
+            "ceiling_days": 45,
+            "buffer_days_modeled": 26,
+            "buffer_days_observed_edge_estimate": 10.2,
+            "has_assumed_hop": true,
+            "assumed_hop_numbers": [
+              1
+            ],
+            "reason_text": "Lowest modeled days among bilingual, Medicaid-accepting evaluation hubs (19 d via SYN-PROV-MS-019 vs 35 d via the nearest hub SYN-PROV-MS-013). The nearest hub's observed referral links are all paper_fax (12 handoffs, 19 to 24 days each), so on observed data it cannot meet 45 days. Hop 1 (SYN-PROV-MS-002 to SYN-PROV-MS-011) is an assumed e-portal link; no such edge exists in the referral log. The route code does not penalize evaluation-hub distance when the therapy vendor is farther, and every bilingual, Medicaid-accepting therapy vendor is at least 205 km from this tract."
+          },
+          "distances": {
+            "nearest_hub_id": "SYN-PROV-MS-013",
+            "nearest_hub_km": 51.8,
+            "chosen_hub_id": "SYN-PROV-MS-019",
+            "chosen_hub_km": 203.6,
+            "extra_km_vs_nearest": 151.8,
+            "vendor_id": "SYN-PROV-MS-028",
+            "vendor_km": 205.5,
+            "max_family_travel_km": 205.5,
+            "distance_method": "haversine straight-line km, not road distance"
+          },
+          "alternative_via_nearest_hub": {
+            "hub_id": "SYN-PROV-MS-013",
+            "total_expected_days_modeled": 35,
+            "buffer_days_modeled": 10,
+            "observed_links_channel": "paper_fax only",
+            "observed_handoff_days_range": [
+              19,
+              24
+            ]
+          },
+          "trap_flags": [
+            {
+              "id": "limited_english_rate_zero",
+              "applied": true,
+              "detail": "ACS limited_english_rate is 0.0 in all 64 MS tracts; not used as a language-need signal. Bilingual match uses provider bilingual_services_listed plus the coordinator's own toggle."
+            },
+            {
+              "id": "nsch_statewide_fanout",
+              "applied": true,
+              "detail": "NSCH kept at Statewide grain (6 strata); not joined to tracts, so no 6x duplication."
+            },
+            {
+              "id": "case_chain_id_correlation",
+              "applied": true,
+              "detail": "Variable-length paths kept only when every hop shares one case_chain_id."
+            },
+            {
+              "id": "audit_columns_excluded_from_routing",
+              "applied": true,
+              "detail": "audit_* / post_audit_* fields were not read until after the route was chosen."
+            },
+            {
+              "id": "zero_vehicle_alert",
+              "applied": true,
+              "detail": "no_vehicle_pct 20.3 and max family travel 205.5 km: coordinator should authorize Medicaid transport or a tele-evaluation."
+            },
+            {
+              "id": "age_36_month_cliff",
+              "applied": true,
+              "detail": "31 months: 5 months until Part C eligibility ends; start concurrent Part B notice."
+            }
+          ],
+          "post_output_audit": {
+            "used_in_routing": false,
+            "joined_after_route_selection": true,
+            "heading": "Post-output audit: not used in routing",
+            "tract_post_audit": {
+              "post_audit_black_pct": 97.7,
+              "post_audit_hispanic_pct": 0.0,
+              "post_audit_white_pct": 1.3
+            },
+            "state_equity_audit": [
+              {
+                "ifsp_status": "Breached (>45 days)",
+                "episodes": 26,
+                "avg_tract_poverty_pct": 31.1,
+                "avg_no_vehicle_pct": 11.9,
+                "audit_black_pct": 75.5,
+                "audit_hispanic_pct": 1.6,
+                "audit_asian_pct": 0.3,
+                "audit_indigenous_pct": 0.2,
+                "audit_white_pct": 21.8
+              },
+              {
+                "ifsp_status": "Timely (<=45 days)",
+                "episodes": 18,
+                "avg_tract_poverty_pct": 31.5,
+                "avg_no_vehicle_pct": 10.5,
+                "audit_black_pct": 79.2,
+                "audit_hispanic_pct": 1.9,
+                "audit_asian_pct": 0.2,
+                "audit_indigenous_pct": 0.1,
+                "audit_white_pct": 18.1
+              }
+            ]
+          },
+          "caregiver_note": {
+            "en": {
+              "text": "Hello. This is an early-intervention plan for your 31-month-old (speech and language), shown with synthetic demo data. Your coordinator estimates 19 to 35 days from referral to your family service plan, inside the 45-day federal limit. This is an estimate, and one step still needs the coordinator's confirmation.\n1. Days 1 to 5: the Indianola intake desk confirms your Medicaid coverage and your language preference.\n2. By about day 13: a bilingual developmental evaluation at the Greenwood evaluation center, about 204 km (126 miles) from your home.\n3. By about day 19: your family service plan (IFSP) is written and therapy is arranged.\nThe trip is long. Your coordinator will talk with you about Medicaid transportation or a video visit before anything is booked. Your child turns 3 in 5 months, so call your coordinator if any step is late.",
+              "language": "en"
+            },
+            "es": {
+              "text": "Hola. Este es un plan de intervención temprana para su hijo de 31 meses (habla y lenguaje), mostrado con datos sintéticos de demostración. Su coordinador estima de 19 a 35 días desde la referencia hasta su plan de servicios familiares, dentro del límite federal de 45 días. Es un cálculo aproximado y un paso todavía necesita la confirmación del coordinador.\n1. Días 1 a 5: la oficina de admisión de Indianola confirma su cobertura de Medicaid y su idioma preferido.\n2. Alrededor del día 13: evaluación del desarrollo en español en el centro de evaluación de Greenwood, a unos 204 km (126 millas) de su casa.\n3. Alrededor del día 19: se redacta su plan de servicios familiares (IFSP) y se organiza la terapia.\nEl viaje es largo. Su coordinador hablará con usted sobre el transporte de Medicaid o una visita por video antes de reservar nada. Su hijo cumple 3 años en 5 meses, así que llame a su coordinador si algún paso se retrasa.",
+              "language": "es",
+              "translation_status": "machine_translated_pending_bilingual_review",
+              "reviewed_by_bilingual_staff": false
+            }
+          },
+          "human_signoff": {
+            "required": true,
+            "signed": false
+          },
+          "provenance": {
+            "mode": "mock",
+            "note": "Hand-built from ui_data_bundle.json (MS). Nothing here came from a deployed agent or a BigQuery run."
+          }
+        }
+      },
+      "artifactDelta": {},
+      "requestedAuthConfigs": {}
+    },
+    "partial": false,
+    "_mock_notes": "Final event shaped per R3 row 1.14: with output_schema, the text is the JSON and actions.stateDelta.brief carries the object. Using a separate author (brief_agent) is a design assumption (sequential agents); with a single agent the answer text and the brief would share one event."
+  }
+]

@@ -1,0 +1,54 @@
+@import 'leaflet/dist/leaflet.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+}
+
+/* Smooth custom scrollbars for caseload rail */
+.thin-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+.thin-scroll::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Animated SVG flow for referral paths */
+@keyframes flowDash {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+.edge-flow-emerald {
+  stroke-dasharray: 8 6;
+  animation: flowDash 1s linear infinite;
+}
+
+.edge-flow-rose {
+  stroke-dasharray: 5 5;
+  animation: flowDash 1.4s linear infinite;
+}
+
+/* Leaflet map polish */
+.leaflet-container {
+  font-family: inherit;
+  background: #f1f5f9;
+}
+.leaflet-popup-content-wrapper {
+  border-radius: 12px;
+  box-shadow: 0 10px 25px -5px rgb(15 23 42 / 0.14);
+}
