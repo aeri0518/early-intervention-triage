@@ -25,7 +25,9 @@ class FakeLlm(BaseLlm):
         last = llm_request.contents[-1] if llm_request.contents else None
         has_fr = bool(last and any(p.function_response for p in last.parts or []))
         CALLS.append(si[:40])
-        if "You plan a Part C network audit" in si:
+        if "You plan a Part C network audit" in si and "screening days" in str(llm_request.contents):
+            yield _text(json.dumps({"intent": "screening", "question": "Where should screening days go?"}))
+        elif "You plan a Part C network audit" in si:
             yield _text(json.dumps({"intent": "precheck", "question": "Would a bilingual evaluator at 016 fix it?",
                                     "proposal_node": "016", "proposal_fix_type": "eval_slots"}))
         elif "You gather network context" in si:
