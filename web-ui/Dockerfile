@@ -11,9 +11,11 @@ ARG VITE_ADK_API_URL=""
 ENV VITE_ADK_API_URL=${VITE_ADK_API_URL}
 RUN npm run build
 
-FROM nginx:1.27-alpine
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=builder /app/dist /usr/share/nginx/html
+FROM node:22-alpine
+WORKDIR /app
+COPY --from=builder /app/dist ./dist
+COPY server.mjs ./server.mjs
 
+ENV PORT=8080
 EXPOSE 8080
-CMD ["nginx", "-g", "daemon off;"]
+CMD ["node", "server.mjs"]
