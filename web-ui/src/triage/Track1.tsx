@@ -1,5 +1,6 @@
 // Track 1 — Caseload Triage & Provider Matching, wired to the deployed case-manager ADK service (server.py).
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import type { ReferralChain } from '../types';
 
 const API = ((import.meta.env.VITE_CASE_MANAGER_API as string | undefined) ||
   'https://ei-triage-case-manager-346556988196.us-central1.run.app').replace(/\/+$/, '');
@@ -57,37 +58,29 @@ const ALERT_STYLE: Record<string, string> = {
 
 const label = (s: string) => s.replace(/_/g, ' ');
 
-export default function Track1() {
-  const [tab, setTab] = useState<Tab>('queue');
+// Embedded in the triage workspace: live calls to the deployed case-manager API.
+export default function LiveApiPanel({ chain, medicaid, spanish }: { chain: ReferralChain; medicaid: boolean; spanish: boolean }) {
+  const [tab, setTab] = useState<Tab>('single');
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <div className="bg-amber-100 px-4 py-1.5 text-center text-xs text-amber-900">
-        <b>[Synthetic]</b> All children, SYN-PROV-* providers and referral chains are synthetic. ACS tract data is real public data.
-        Demographics (audit_*) are never used for routing — only in the post-output equity audit.
-      </div>
-      <header className="flex flex-wrap items-center gap-4 border-b bg-white px-5 py-3">
-        <div>
-          <h1 className="text-lg font-bold">NY Early Intervention · Track 1 Case Manager</h1>
-          <p className="text-xs text-slate-500">IDEA Part C · 45-day IFSP clock · live ADK multi-agent service</p>
-        </div>
-        <nav className="ml-auto flex gap-1 rounded-lg bg-slate-100 p-1 text-sm">
-          {([['queue', "Today's queue"], ['cohort', 'Cohort optimization'], ['single', 'New referral']] as [Tab, string][]).map(([k, t]) => (
-            <button key={k} onClick={() => setTab(k)}
-              className={`rounded-md px-3 py-1.5 font-medium ${tab === k ? 'bg-white shadow text-teal-800' : 'text-slate-600 hover:text-slate-900'}`}>
+    <section className="rounded-xl border border-slate-200 bg-white">
+      <div className="flex flex-wrap items-center gap-2 px-4 py-3">
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Live case-manager agents (deployed API)</span>
+        <nav className="ml-auto flex gap-1.5 text-xs font-semibold">
+          {([['single', 'This case'], ['cohort', 'Cohort optimization'], ['queue', "Today's queue"]] as [Tab, string][]).map(([k, t]) => (
+            <button key={k} onClick={() => setTab(k)} aria-pressed={tab === k}
+              className={`rounded-md border px-2.5 py-1 ${tab === k ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 bg-white text-slate-700'}`}>
               {t}
             </button>
           ))}
         </nav>
-        <div className="flex gap-3 text-xs text-slate-500">
-          <a href="#/agents" className="underline">Track 2 audit</a>
-          <a href={`${API}/docs`} target="_blank" rel="noreferrer" className="underline">API</a>
-        </div>
-      </header>
-      {/* Keep tabs mounted so in-flight agent runs survive tab switches. */}
-      <div className={tab === 'queue' ? '' : 'hidden'}><QueueTab /></div>
-      <div className={tab === 'cohort' ? '' : 'hidden'}><CohortTab /></div>
-      <div className={tab === 'single' ? '' : 'hidden'}><SingleTab /></div>
-    </div>
+      </div>
+      <div className="border-t border-slate-100 bg-slate-50">
+        {/* Keep tabs mounted so in-flight agent runs survive tab switches. */}
+        <div className={tab === 'single' ? '' : 'hidden'}><SingleTab key={chain.case_chain_id} chain={chain} medicaid={medicaid} spanish={spanish} /></div>
+        <div className={tab === 'cohort' ? '' : 'hidden'}><CohortTab /></div>
+        <div className={tab === 'queue' ? '' : 'hidden'}><QueueTab /></div>
+      </div>
+    </section>
   );
 }
 
@@ -134,8 +127,8 @@ function QueueTab() {
   }, [sel]);
 
   return (
-    <div className="grid grid-cols-1 gap-4 p-4 lg:grid-cols-[360px_1fr]">
-      <aside className="flex max-h-[calc(100vh-130px)] flex-col rounded-lg border bg-white">
+    <div className="grid grid-cols-1 gap-4 p-4 xl:grid-cols-[300px_1fr]">
+      <aside className="flex max-h-[640px] flex-col rounded-lg border bg-white">
         <div className="border-b p-3">
           <div className="mb-2 flex items-baseline justify-between">
             <h2 className="font-semibold">Active referrals</h2>
@@ -423,15 +416,15 @@ function CohortTab() {
 
 const CONCERNS = ['Expressive Speech/Language', 'Gross Motor', 'Fine Motor', 'Social-Emotional', 'Cognitive', 'Adaptive/Feeding'];
 
-function SingleTab() {
+function SingleTab({ chain, medicaid, spanish }: { chain: ReferralChain; medicaid: boolean; spanish: boolean }) {
   const [f, setF] = useState({
-    child_age_months: 22,
-    child_home_tract_geoid: '36005005100',
-    primary_home_language: 'Spanish',
-    medicaid_enrolled: true,
-    has_household_vehicle: false,
-    concern_domain: 'Expressive Speech/Language',
-    days_elapsed_since_referral: 6,
+    child_age_months: Math.min(35, chain.child_age_months),
+    child_home_tract_geoid: chain.child_home_tract_geoid,
+    primary_home_language: spanish ? 'Spanish' : 'English',
+    medicaid_enrolled: medicaid,
+    has_household_vehicle: chain.tract_no_vehicle_pct < 25,
+    concern_domain: chain.concern_domain,
+    days_elapsed_since_referral: Math.min(44, chain.total_wait_days),
     origin_clinic_id: '',
     prior_eval_completed: false,
   });
@@ -441,7 +434,11 @@ function SingleTab() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4">
-      <Card title="Triage a new referral">
+      <Card title={`Triage ${chain.case_chain_id} with agents`}>
+        <p className="mb-3 text-xs text-slate-500">
+          Pre-filled from this case; check before sending. Language, Medicaid and vehicle are assumptions (the case record has none).
+          {chain.total_wait_days > 44 && ` This case is at day ${chain.total_wait_days}; the API accepts at most 44, so 44 is sent.`}
+        </p>
         <form className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3"
           onSubmit={(e) => { e.preventDefault(); if (tractOk) agent.run('/api/agent/triage-single', f); }}>
           <Field label="Age (months, 0–35)">
@@ -463,7 +460,7 @@ function SingleTab() {
           </Field>
           <Field label="Concern domain">
             <select value={f.concern_domain} onChange={(e) => set('concern_domain', e.target.value)} className="w-full rounded border px-2 py-1.5">
-              {CONCERNS.map((c) => <option key={c}>{c}</option>)}
+              {[...new Set([f.concern_domain, ...CONCERNS])].map((c) => <option key={c}>{c}</option>)}
             </select>
           </Field>
           <Field label="Origin clinic (optional)">

@@ -13,6 +13,7 @@ import { UI_LANG_OPTIONS, type UiLang } from '../lib/i18n';
 import { TRIAGE_TEXT } from './triageText';
 import { CaseMap } from '../components/CaseMap';
 import AgentStage from '../stage/AgentStage';
+import LiveApiPanel from './Track1';
 import { AgentSidebar } from '../components/AgentSidebar';
 
 type Filter = 'all' | 'p1' | 'breached' | 'nocar';
@@ -475,6 +476,8 @@ export default function TriageHome() {
               </div>
             )}
           </section>
+
+          <LiveApiPanel chain={chain} medicaid={prefs.requireMedicaid} spanish={prefs.requireBilingual} />
         </main>
       </div>
 

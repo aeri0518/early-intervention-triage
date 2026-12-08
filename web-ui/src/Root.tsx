@@ -3,9 +3,8 @@ import App from './App';
 import TriageHome from './triage/TriageHome';
 import AgentStage from './stage/AgentStage';
 import Screening from './triage/Screening';
-import Track1 from './triage/Track1';
 
-// Default screen is Track 1 (live case-manager API). #/simple = offline bundle triage workspace. #/full = the detailed view, #/agents = Agents, #/screening = screening-day planner.
+// Default screen is the simple triage workspace. #/full = the detailed view, #/agents = Agents, #/screening = screening-day planner.
 export default function Root() {
   const [hash, setHash] = useState(window.location.hash);
   useEffect(() => {
@@ -22,6 +21,5 @@ export default function Root() {
       </div>
     );
   if (hash === '#/screening') return <Screening />;
-  if (hash === '#/simple') return <TriageHome />;
-  return <Track1 />;
+  return <TriageHome />;
 }
