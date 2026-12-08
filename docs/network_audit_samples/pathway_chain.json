@@ -1,0 +1,90 @@
+{
+  "chain_id": "CHAIN-NY-004",
+  "clock_days": 45,
+  "n_hops": 4,
+  "total_days": 72.0,
+  "within_clock": false,
+  "days_over": 27.0,
+  "days_under": 0.0,
+  "breached_at_hop": 3,
+  "tract": "36005017500",
+  "age_months": 13,
+  "concern": "Feeding & Sensory",
+  "nodes": [
+    "SYN-PROV-NY-004",
+    "SYN-PROV-NY-012",
+    "SYN-PROV-NY-016",
+    "SYN-PROV-NY-020",
+    "SYN-PROV-NY-029"
+  ],
+  "labels": [
+    "Clinic 004",
+    "Coordinator 012",
+    "Eval hub 016",
+    "Eval hub 020",
+    "Vendor 029"
+  ],
+  "hops": [
+    {
+      "hop": 1,
+      "from_id": "SYN-PROV-NY-004",
+      "from_label": "Clinic 004",
+      "to_id": "SYN-PROV-NY-012",
+      "to_label": "Coordinator 012",
+      "channel": "paper_fax",
+      "reason": "Initial Developmental Screen Referral",
+      "is_bounce": false,
+      "days": 12.0,
+      "cumulative_days": 12.0,
+      "channel_label": "paper fax",
+      "days_left_on_clock": 33.0,
+      "past_clock": false
+    },
+    {
+      "hop": 2,
+      "from_id": "SYN-PROV-NY-012",
+      "from_label": "Coordinator 012",
+      "to_id": "SYN-PROV-NY-016",
+      "to_label": "Eval hub 016",
+      "channel": "paper_fax",
+      "reason": "Initial Evaluation Routing",
+      "is_bounce": false,
+      "days": 21.0,
+      "cumulative_days": 33.0,
+      "channel_label": "paper fax",
+      "days_left_on_clock": 12.0,
+      "past_clock": false
+    },
+    {
+      "hop": 3,
+      "from_id": "SYN-PROV-NY-016",
+      "from_label": "Eval hub 016",
+      "to_id": "SYN-PROV-NY-020",
+      "to_label": "Eval hub 020",
+      "channel": "paper_fax",
+      "reason": "Re-Referral Bounce: Evaluator Waitlist Saturation / Bilingual Slot Unavailable",
+      "is_bounce": true,
+      "days": 24.0,
+      "cumulative_days": 57.0,
+      "channel_label": "paper fax",
+      "days_left_on_clock": -12.0,
+      "past_clock": true
+    },
+    {
+      "hop": 4,
+      "from_id": "SYN-PROV-NY-020",
+      "from_label": "Eval hub 020",
+      "to_id": "SYN-PROV-NY-029",
+      "to_label": "Vendor 029",
+      "channel": "ehr_electronic_portal",
+      "reason": "Secondary Evaluation to Active Therapy Vendor",
+      "is_bounce": false,
+      "days": 15.0,
+      "cumulative_days": 72.0,
+      "channel_label": "e-referral",
+      "days_left_on_clock": -27.0,
+      "past_clock": true
+    }
+  ],
+  "text": "Clinic 004 → Coordinator 012 (paper fax, 12 d, day 12) → Eval hub 016 (paper fax, 21 d, day 33) → Eval hub 020 (paper fax, 24 d, day 57) → Vendor 029 (e-referral, 15 d, day 72): 72 days, 27 days past day 45."
+}

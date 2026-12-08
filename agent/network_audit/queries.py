@@ -67,3 +67,18 @@ PROVIDERS = "SELECT * EXCEPT (provider_geom) FROM `{project}.{dataset}.pediatric
 TRACTS = "SELECT * EXCEPT (tract_geom) FROM `{project}.{dataset}.acs_under5_tract_demographics`"
 AGENCIES = "SELECT * EXCEPT (intake_geom) FROM `{project}.{dataset}.idea_part_c_agency_performance`"
 NSCH = "SELECT * FROM `{project}.{dataset}.nsch_developmental_screening_survey`"
+
+# Travel guardrail: km from each child's home tract to every eval hub, on the GEOGRAPHY columns.
+TRAVEL_KM = """
+SELECT LPAD(CAST(t.census_tract_geoid AS STRING), 11, '0') AS census_tract_geoid,
+       p.provider_id,
+       ST_DISTANCE(t.tract_geom, p.provider_geom) / 1000 AS km
+FROM `{project}.{dataset}.acs_under5_tract_demographics` AS t
+JOIN `{project}.{dataset}.pediatric_and_ei_provider_directory` AS p
+  ON p.node_role = 'Multidisciplinary_Eval_Hub' AND p.state_code = t.state_code
+WHERE t.state_code = '{state}'
+  AND LPAD(CAST(t.census_tract_geoid AS STRING), 11, '0') IN (
+    SELECT DISTINCT LPAD(CAST(child_home_tract_geoid AS STRING), 11, '0')
+    FROM `{project}.{dataset}.deidentified_part_c_referral_logs`
+    WHERE state_code = '{state}')
+"""

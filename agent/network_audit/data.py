@@ -47,7 +47,8 @@ class BigQueryBackend:
 
         self.s = settings
         self.client = bigquery.Client(project=settings.project or None)
-        self.fmt = dict(project=self.client.project, dataset=settings.dataset, graph=settings.graph)
+        self.fmt = dict(project=self.client.project, dataset=settings.dataset, graph=settings.graph,
+                        state=settings.state)
 
     def _q(self, sql: str) -> pd.DataFrame:
         return self.client.query(sql.format(**self.fmt)).to_dataframe()
@@ -79,6 +80,11 @@ class BigQueryBackend:
     @functools.cache
     def nsch(self) -> pd.DataFrame:
         return self._q(queries.NSCH)
+
+    @functools.cache
+    def travel_km(self) -> pd.DataFrame:
+        """ST_DISTANCE from every referred child's tract to every eval hub (pathway.py falls back to haversine)."""
+        return self._q(queries.TRAVEL_KM)
 
 
 class LocalBackend:

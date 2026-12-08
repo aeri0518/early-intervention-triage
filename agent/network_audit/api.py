@@ -25,6 +25,7 @@ from google.genai import types
 from pydantic import BaseModel, Field
 
 from . import analysis as A
+from . import pathway as P
 from . import workflow as W
 from .config import get_settings
 from .data import get_backend
@@ -34,7 +35,9 @@ router = APIRouter(prefix="/api/audit", tags=["network-audit"])
 
 APP_NAME = "network_audit"
 HIDDEN_NODES = {"capture_question"}            # gemini-mode plumbing, not shown in the UI
-NODE_ALIASES = {"plan_router": "audit_planner"}  # gemini-mode: the router finishes the planner step
+# gemini-mode: the router finishes the planner step; the check finishes the caregiver note step
+NODE_ALIASES = {"plan_router": "audit_planner", "caregiver_note_check": "caregiver_note_writer"}
+LLM_DRAFT_NODES = {"audit_planner", "caregiver_note_writer"}  # gemini-mode: raw LLM output shown as agent_message
 TERMINAL = {"completed", "declined", "failed"}
 
 
@@ -75,6 +78,8 @@ class RunRequest(BaseModel):
     question: str = Field(min_length=3, max_length=500)
     insight_id: Optional[str] = Field(default=None, description="Card id when the run was started from an insight card")
     user_id: str = "quality_lead"
+    referral_date: Optional[dt.date] = Field(default=None, description="Start of the 45-day clock for the caregiver "
+                                                                       "note; default today")
 
 
 class ApproveRequest(BaseModel):
@@ -132,8 +137,10 @@ class RunManager:
             if card is None:
                 raise HTTPException(404, f"Unknown insight {req.insight_id}")
             hint = card["intent"]
-        session = await self.sessions.create_session(app_name=APP_NAME, user_id=req.user_id,
-                                                     state={"intent_hint": hint} if hint else None)
+        state = {"intent_hint": hint} if hint else {}
+        if req.referral_date:
+            state["referral_date"] = req.referral_date.isoformat()
+        session = await self.sessions.create_session(app_name=APP_NAME, user_id=req.user_id, state=state or None)
         run = Run("run_" + uuid.uuid4().hex[:10], req.question, req.insight_id, req.user_id, session.id)
         self.runs[run.run_id] = run
         await self.emit(run, "run_started", question=req.question, insight_id=req.insight_id, llm_mode=self.mode,
@@ -214,7 +221,7 @@ class RunManager:
             return
         if output is None:
             output = text
-        if self.mode == "gemini" and raw == "audit_planner":
+        if self.mode == "gemini" and raw in LLM_DRAFT_NODES:
             await self.emit(run, "agent_message", node=node, text=json.dumps(jsonable(_dump(output)))[:600])
             return
         data = _dump(output)
@@ -227,6 +234,8 @@ class RunManager:
                         data=data)
         if node == "brief_writer":
             await self.emit(run, "brief", text=summary)
+        if node == "brief_assembler" and isinstance(data, dict):
+            await self.emit(run, "brief_document", markdown=data.get("brief_document", ""))
         await self._start_successors(run, node, route)
 
     async def _finish(self, run: Run) -> None:
@@ -241,6 +250,8 @@ class RunManager:
             "brief": brief, "attempts": st.get("attempts", []), "best_fix": st.get("best_fix"),
             "ladder": st.get("ladder"), "equity": st.get("equity"), "network_patch": patch,
             "replay": st.get("replay"), "working_well": st.get("working_well_summary"),
+            "traced_paths": st.get("traced_paths"), "travel": st.get("travel_brief"),
+            "caregiver_note": st.get("caregiver_note"), "brief_document": st.get("brief_document"),
         })
         run.status = "declined" if ("network_patch" in st and patch is None) else "completed"
         await self.emit(run, "run_completed", status=run.status, result=run.result)
@@ -386,6 +397,48 @@ def working_well():
 @router.get("/equity")
 def equity(fix_type: Optional[str] = None, node_id: Optional[str] = None):
     return ok(A.equity_audit(get_backend(), fix_type, _node(node_id) if node_id else None))
+
+
+@router.get("/pathway")
+def pathway(coordinator_id: Optional[str] = None, chain_id: Optional[str] = None):
+    """Traced multi-hop paths: the worst breach through a coordinator and its <=45-day route to copy.
+    With chain_id, traces that one episode instead."""
+    b = get_backend()
+    try:
+        if chain_id:
+            return ok(P.trace_path(b, chain_id))
+        return ok(P.traced_paths(b, _node(coordinator_id) if coordinator_id else None))
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+
+
+@router.get("/compliant-routes")
+def compliant_routes():
+    routes = P.compliant_routes(get_backend())
+    return ok({"summary": f"{len(routes)} distinct <=45-day routes in the logs.", "routes": routes})
+
+
+@router.get("/travel")
+def travel(coordinator_id: Optional[str] = None, hub_id: Optional[str] = None, tract: Optional[str] = None):
+    """Zero-vehicle travel guardrail: trip from each child's tract to the recommended eval hub."""
+    try:
+        return ok(P.travel_guardrail(get_backend(), _node(coordinator_id) if coordinator_id else None,
+                                     _node(hub_id) if hub_id else None, tract))
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+
+
+@router.get("/caregiver-note")
+async def caregiver_note(chain_id: Optional[str] = None, coordinator_id: Optional[str] = None,
+                         referral_date: Optional[dt.date] = None, use_llm: Optional[bool] = None):
+    """English and Spanish action note for one child. Gemini when AUDIT_LLM_MODE=gemini (dates are checked),
+    else, or on any failure, a deterministic template. use_llm=false forces the template."""
+    try:
+        out = await asyncio.to_thread(P.caregiver_note, get_backend(), chain_id,
+                                      _node(coordinator_id) if coordinator_id else None, referral_date, use_llm)
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+    return ok(out)
 
 
 @router.get("/guardrails")

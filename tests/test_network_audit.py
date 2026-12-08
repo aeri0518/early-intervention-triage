@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from agent.network_audit import analysis as A
 from agent.network_audit import api
+from agent.network_audit import pathway as P
 from agent.network_audit.data import get_backend
 from agent.network_audit.server import app
 from fake_llm import CALLS, FakeLlm
@@ -49,6 +50,68 @@ def test_replay_splits_at_coordinator(b):
     assert r["split_hop"] == 2 and r["coordinator_id"] == "SYN-PROV-NY-012"
 
 
+# ---------- traced path, travel guardrail, caregiver note ----------
+
+def test_traced_paths(b):
+    ok_ = P.trace_path(b, "CHAIN-NY-012")
+    assert [h["cumulative_days"] for h in ok_["hops"]] == [8, 22, 37]
+    assert ok_["within_clock"] and ok_["days_under"] == 8
+    assert all(h["channel"] == "ehr_electronic_portal" for h in ok_["hops"])
+    bad = P.trace_path(b, "CHAIN-NY-004")
+    assert bad["breached_at_hop"] == 3 and bad["total_days"] == 72 and bad["days_over"] == 27
+    tp = P.traced_paths(b, "012")
+    assert tp["compliant"]["trace"]["labels"] == ["Clinic 004", "Coordinator 012", "Eval hub 020", "Vendor 027"]
+    assert tp["breached"]["total_days"] > 45
+
+
+def test_travel_guardrail(b):
+    g = P.travel_guardrail(b, "012")
+    assert (g["hub_id"], g["children"], g["over_far_km"], g["flagged_high"]) == ("SYN-PROV-NY-020", 7, 5, 2)
+    high = [x for x in g["checks"] if x["flag"] == "high"]
+    assert all(x["low_car_tract"] and x["far"] and "tele-assessment" in x["action"] for x in high)
+    assert high[0]["nearer_qualified_hubs"]  # Bronx children have a fast bilingual hub nearby
+    eq = A.equity_audit(b, "e_referral", "012")
+    assert eq["after_fix"]["over_60_km_low_car_tract"] == 2 and eq["travel_guardrail"]["flagged_high"] == 2
+
+
+def test_routing_never_reads_audit_columns(b, monkeypatch):
+    tracts = b.tracts()
+    no_audit = tracts[[c for c in tracts.columns if not c.startswith("audit_")]]
+    before = (P.travel_guardrail(b, "012"), P.caregiver_facts(b, referral_date="2026-12-08"), P.traced_paths(b))
+    monkeypatch.setattr(b, "tracts", lambda: no_audit)
+    after = (P.travel_guardrail(b, "012"), P.caregiver_facts(b, referral_date="2026-12-08"), P.traced_paths(b))
+    assert before == after
+
+
+def test_caregiver_note_template(b):
+    out = P.caregiver_note(b, referral_date="2026-12-08", use_llm=False)
+    f, note = out["facts"], out["note"]
+    assert out["source"] == "template" and f["deadline"] == "2027-01-22"
+    assert [s["target_date"] for s in f["steps"]] == ["2026-12-15", "2026-12-29", "2027-01-14"]
+    assert f["route_choice"].startswith("Rerouted for travel")  # zero-vehicle Bronx child is not sent 160 km
+    assert f["travel"]["flag"] == "ok" and f["travel"]["original"]["flag"] == "high"
+    assert P.check_note(note, f) == []
+    assert "miércoles" not in note["english"] and "martes 15 de diciembre de 2026" in note["spanish"]
+    far = P.caregiver_note(b, chain_id="CHAIN-NY-028", referral_date="2026-12-08", use_llm=False)
+    assert far["facts"]["travel"]["flag"] != "ok" and "video" in far["note"]["english"]
+
+
+def test_caregiver_note_llm_checks(b, monkeypatch):
+    f = P.caregiver_facts(b, referral_date="2026-12-08")
+    good = P.template_note(f)
+    monkeypatch.setattr(P, "gemini_note", lambda facts: {"english": good["english"] + " Extra.", "spanish": good["spanish"]})
+    assert P.caregiver_note(b, referral_date="2026-12-08", use_llm=True)["source"] == "gemini"
+    monkeypatch.setattr(P, "gemini_note", lambda facts: {"english": "Soon.", "spanish": "Pronto."})
+    bad = P.caregiver_note(b, referral_date="2026-12-08", use_llm=True)
+    assert bad["source"] == "template_fallback" and bad["checks_failed"]
+
+    def boom(facts):
+        raise RuntimeError("no credentials")
+    monkeypatch.setattr(P, "gemini_note", boom)
+    err = P.caregiver_note(b, referral_date="2026-12-08", use_llm=True)
+    assert err["source"] == "template_fallback" and "no credentials" in err["checks_failed"][0]
+
+
 # ---------- REST ----------
 
 @pytest.fixture(scope="module")
@@ -60,7 +123,10 @@ def client():
 @pytest.mark.parametrize("path", ["healthz", "overview", "insights", "bottlenecks", "flat-baseline", "chains",
                                   "chains/CHAIN-NY-040", "fix-ladder", "replay", "working-well",
                                   "equity?fix_type=e_referral&node_id=012", "guardrails", "risk-edges", "graph",
-                                  "workflow"])
+                                  "workflow", "pathway", "pathway?coordinator_id=011", "pathway?chain_id=CHAIN-NY-004",
+                                  "compliant-routes", "travel", "travel?coordinator_id=011",
+                                  "travel?tract=36005017500", "caregiver-note?referral_date=2026-12-08",
+                                  "caregiver-note?chain_id=CHAIN-NY-028"])
 def test_read_endpoints(client, path):
     r = client.get(f"/api/audit/{path}")
     assert r.status_code == 200, r.text
@@ -93,6 +159,12 @@ def test_run_approve_and_patch(client):
     assert client.post(f"/api/audit/runs/{rid}/approve", json={"approved": True, "rungs": 2}).status_code == 200
     s = _wait(client, rid)
     assert s["status"] == "completed" and s["result"]["brief"]
+    doc = s["result"]["brief_document"]
+    for section in ("## Traced breach", "## Compliant pathway", "## Hub intervention", "## Equity audit",
+                    "### English", "### Español", "| Hop | From | To | Channel"):
+        assert section in doc, section
+    assert s["result"]["caregiver_note"]["source"] == "template"
+    assert s["node_status"]["caregiver_note_writer"] == "done" and s["node_status"]["brief_assembler"] == "done"
     patch = client.get("/api/audit/network-patch").json()
     assert [f["node_id"] for f in patch["fixes"]] == ["SYN-PROV-NY-012", "SYN-PROV-NY-011"]
     with client.stream("GET", f"/api/audit/runs/{rid}/events") as resp:
@@ -133,6 +205,10 @@ def test_gemini_mode_graph_with_fake_model(client):
         s = _wait(client, rid)
         assert s["status"] == "completed"
         assert "e-referral" in (s["result"]["brief"] or "")
+        # the fake model drops the dates, so the check node must fall back to the template
+        assert s["result"]["caregiver_note"]["source"] == "template_fallback"
+        assert ("agent_message", "caregiver_note_writer") in [(e["type"], e.get("node")) for e in s["events"]]
+        assert "### Español" in s["result"]["brief_document"]
         assert any("You propose ONE fix" in c for c in CALLS)
     finally:
         api.set_manager(None)

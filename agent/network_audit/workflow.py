@@ -6,11 +6,15 @@
     bottleneck_analyst --FIX-->     fix_proposer -> fix_simulator --RETRY--> fix_proposer   (max 3 tries)
                                                                   --DONE--> equity_auditor -> approval_gate
                                                                             approval_gate (pauses for the quality lead)
-                                                                            -> handoff_to_track1 -> brief_writer
-    bottleneck_analyst --REPLAY-->  replay_builder -> brief_writer
-    bottleneck_analyst --WORKING--> working_well_finder -> brief_writer
+                                                                            -> handoff_to_track1 -> pathway_builder
+    bottleneck_analyst --REPLAY-->  replay_builder -> pathway_builder
+    bottleneck_analyst --WORKING--> working_well_finder -> pathway_builder
+    pathway_builder -> caregiver_note_writer [-> caregiver_note_check] -> brief_prep -> brief_writer -> brief_assembler
 
-In "gemini" mode audit_planner, context_agent, fix_proposer and brief_writer are LlmAgents
+pathway_builder traces the breached and the <=45-day path hop by hop and runs the zero-vehicle
+travel guardrail; caregiver_note_writer turns the route into an English and Spanish action note.
+
+In "gemini" mode audit_planner, context_agent, fix_proposer, caregiver_note_writer and brief_writer are LlmAgents
 (context_agent reads BigQuery through Google's managed MCP server). In "offline" mode the
 same node names are deterministic functions, so the graph, events and API are identical.
 """
@@ -29,6 +33,7 @@ from google.adk.workflow import JoinNode
 from pydantic import BaseModel, Field
 
 from . import analysis as A
+from . import pathway as P
 from . import tools as T
 from .config import get_settings
 from .data import get_backend
@@ -52,6 +57,11 @@ class AuditPlan(BaseModel):
     agency_id: Optional[str] = Field(default=None, description="SYN-PARTC-* agency to focus on, if named.")
     proposal_fix_type: Optional[Literal["e_referral", "eval_slots", "vendor_credential", "clinic_e_referral"]] = None
     proposal_node: Optional[str] = Field(default=None, description="Provider id or its 3-digit suffix, e.g. '016'.")
+
+
+class CaregiverNote(BaseModel):
+    english: str = Field(description="Plain-English note with every step date and the 45-day deadline exactly as given.")
+    spanish: str = Field(description="Plain-Spanish note with every step date and the 45-day deadline exactly as given.")
 
 
 class FixProposal(BaseModel):
@@ -392,7 +402,71 @@ def working_well_finder(ctx: Context, node_input: Any):
     return out
 
 
-# ---------- 5. brief ----------
+# ---------- 5. pathway, travel guardrail and caregiver note ----------
+
+def _note_coordinator(ctx: Context) -> str | None:
+    """The coordinator whose route the note follows: the approved/best fix, else the user's node, else the top cause."""
+    b = _b()
+    roles = b.providers().set_index("provider_id")["node_role"]
+    plan = _plan(ctx)
+    for cand in ((ctx.state.get("best_fix") or {}).get("node_id"), (plan.get("proposal") or {}).get("node_id")):
+        if cand and roles.get(cand) == P.COORD:
+            return cand
+    return None
+
+
+def pathway_builder(ctx: Context, node_input: Any):
+    b = _b()
+    facts = P.caregiver_facts(b, coordinator_id=_note_coordinator(ctx), referral_date=ctx.state.get("referral_date"))
+    breach = P.trace_path(b, facts["chain_id"])
+    late_child = breach if not breach["within_clock"] else None
+    route = {"coordinator_id": facts["coordinator_id"], "eval_hub_id": facts["eval_hub_id"], "trace": facts["route_trace"],
+             "route_choice": facts["route_choice"],
+             "fix_route_trace": facts["fix_route"]["trace"] if facts.get("fix_route") else None}
+    paths = {"summary": ((f"Traced breach {breach['chain_id']}: {breach['text']} " if late_child else "")
+                         + f"Compliant route for this child: {facts['route_trace']['text']}"),
+             "coordinator_id": facts["coordinator_id"], "breached": late_child, "compliant": route}
+    trc = facts["travel"]
+    travel_line = (f"Travel check for {facts['chain_id']} ({trc['county']}, {trc['no_vehicle_rate']:g}% of households "
+                   f"without a car): {facts['route_choice']}")
+    ctx.state["traced_paths"] = paths
+    ctx.state["pathway_brief"] = paths["summary"]
+    ctx.state["travel_brief"] = travel_line
+    ctx.state["caregiver_facts_obj"] = facts
+    ctx.state["caregiver_facts"] = P.facts_for_prompt(facts)
+    return {"summary": paths["summary"] + " " + travel_line, "breached": paths["breached"],
+            "compliant": paths["compliant"], "child": {k: facts[k] for k in ("chain_id", "tract", "county", "route",
+                                                                           "route_choice")},
+            "travel": trc}
+
+
+def _store_note(ctx: Context, out: dict) -> dict:
+    ctx.state["caregiver_note"] = {k: out[k] for k in ("source", "checks_failed", "note")} | {
+        "chain_id": out["facts"]["chain_id"], "referral_date": out["facts"]["referral_date"],
+        "deadline": out["facts"]["deadline"], "route": out["facts"]["route"],
+        "steps": [{k: s[k] for k in ("step", "provider_label", "title_en", "target_date", "day")}
+                  for s in out["facts"]["steps"]]}
+    ctx.state["caregiver_brief"] = (f"Caregiver note in English and Spanish ({out['source']}): "
+                                    + "; ".join(f"step {s['step']} {s['title_en'].lower()} by {s['target_date']}"
+                                                for s in out["facts"]["steps"])
+                                    + f"; 45-day deadline {out['facts']['deadline']}.")
+    return {"summary": out["summary"], **ctx.state["caregiver_note"]}
+
+
+def caregiver_note_writer(ctx: Context, node_input: Any):
+    """Offline note writer: the deterministic English and Spanish template."""
+    return _store_note(ctx, P.finalise_note(ctx.state["caregiver_facts_obj"], None, tried_llm=False))
+
+
+def caregiver_note_check(ctx: Context, node_input: Any):
+    """Gemini mode: keeps the LLM note only if every step date and the deadline survived; else the template."""
+    raw = _as_dict(node_input)
+    if not raw.get("english"):
+        raw = _as_dict(ctx.state.get("caregiver_note_raw"))
+    return _store_note(ctx, P.finalise_note(ctx.state["caregiver_facts_obj"], raw, tried_llm=True))
+
+
+# ---------- 6. brief ----------
 
 def _brief_inputs(ctx: Context) -> str:
     st = ctx.state
@@ -410,6 +484,12 @@ def _brief_inputs(ctx: Context) -> str:
         parts.append(f"Replay: {st['replay']['summary']} {st['replay']['split_explanation']}")
     if st.get("working_well_summary"):
         parts.append(f"Working well: {st['working_well_summary']}")
+    if st.get("pathway_brief"):
+        parts.append(f"Traced paths: {st['pathway_brief']}")
+    if st.get("travel_brief"):
+        parts.append(f"Travel guardrail: {st['travel_brief']}")
+    if st.get("caregiver_brief"):
+        parts.append(st["caregiver_brief"])
     return "\n".join(parts)
 
 
@@ -437,12 +517,73 @@ def brief_writer(ctx: Context, node_input: Any):
         lines.append(st["replay"]["summary"] + " " + st["replay"]["split_explanation"])
     if st.get("working_well_summary"):
         lines.append(st["working_well_summary"])
+    if st.get("pathway_brief"):
+        lines.append(st["pathway_brief"])
+    if st.get("travel_brief"):
+        lines.append(st["travel_brief"])
+    if st.get("caregiver_brief"):
+        lines.append(st["caregiver_brief"])
     text = " ".join(lines)
     st["brief"] = text
     return {"summary": text, "brief": text}
 
 
-# ---------- 6. Gemini nodes ----------
+def _hop_table(trace: dict) -> list[str]:
+    rows = ["| Hop | From | To | Channel | Wait (days) | Day on clock | Days left of 45 |",
+            "|---|---|---|---|---|---|---|"]
+    for h in trace["hops"]:
+        rows.append(f"| {h['hop']} | {h['from_label']} | {h['to_label']} | {h['channel_label']} | {h['days']:g} | "
+                    f"{h['cumulative_days']:g} | {h['days_left_on_clock']:g} |")
+    return rows
+
+
+def assemble_brief(st: Any) -> str:
+    """The 45-Day Pathway & Bottleneck Brief as Markdown: summary, traced paths, intervention, equity, caregiver note."""
+    brief = st.get("brief")
+    if isinstance(brief, dict):
+        brief = brief.get("brief") or brief.get("summary")
+    out = ["# 45-Day Pathway & Bottleneck Brief", "", str(brief or ""), ""]
+    paths = st.get("traced_paths") or {}
+    if paths.get("breached"):
+        t = paths["breached"]
+        out += [f"## Traced breach: {t['chain_id']} ({t['total_days']:g} days, {t['days_over']:g} past day "
+                f"{t['clock_days']}, breached at hop {t['breached_at_hop']})", ""] + _hop_table(t) + [""]
+    if paths.get("compliant"):
+        t = paths["compliant"]["trace"]
+        out += [f"## Compliant pathway: {t['total_days']:g} days ({t['days_under']:g} inside day {t['clock_days']})",
+                ""] + _hop_table(t) + ["", paths["compliant"].get("route_choice", ""), ""]
+        if paths["compliant"].get("fix_route_trace"):
+            out += ["Route through the fixed coordinator, for children who live near its hub: "
+                    + paths["compliant"]["fix_route_trace"]["text"], ""]
+    if st.get("best_fix"):
+        bf = st["best_fix"]
+        out += ["## Hub intervention", f"{A.FIX_LABEL.get(bf['fix_type'], bf['fix_type'])} at {bf['node_label']}: "
+                f"{bf['cleared']} of {bf['affected_late_chains']} late children cleared, "
+                f"{bf['child_days_removed']:g} child-days past day 45 removed.", ""]
+    eq = st.get("equity")
+    if eq or st.get("travel_brief"):
+        out += ["## Equity audit and travel guardrail"]
+        if eq:
+            out.append(eq["summary"])
+        if st.get("travel_brief"):
+            out.append(st["travel_brief"])
+        out.append("")
+    note = st.get("caregiver_note")
+    if note:
+        out += [f"## Caregiver action note ({note['source']})", "", "### English", "", note["note"]["english"], "",
+                "### Español", "", note["note"]["spanish"], ""]
+    out.append("_" + A.PROVENANCE + "_")
+    return "\n".join(out)
+
+
+def brief_assembler(ctx: Context, node_input: Any):
+    doc = assemble_brief(ctx.state)
+    ctx.state["brief_document"] = doc
+    return {"summary": "Assembled the 45-Day Pathway & Bottleneck Brief with traced paths, equity and the caregiver note.",
+            "brief_document": doc}
+
+
+# ---------- 7. Gemini nodes ----------
 
 def _gemini_nodes(model: Any = None) -> dict:
     from google.adk.agents import LlmAgent
@@ -481,10 +622,15 @@ def _gemini_nodes(model: Any = None) -> dict:
         instruction=(
             "Write a 120-word brief for a regional Part C quality lead from these results:\n{brief_inputs}\n"
             "Lead with the recommendation and its effect in children cleared and child-days. Say why the obvious "
-            "fix fails if it was tested. Mention the equity follow-up. Plain sentences, no bullet points, no jargon. "
-            "Say the provider and referral data are synthetic."),
+            "fix fails if it was tested. Name the traced breach path and the compliant route hop by hop with the "
+            "day count against 45. Mention the equity and travel follow-up and that a caregiver note is ready. "
+            "Plain sentences, no bullet points, no jargon. Say the provider and referral data are synthetic."),
     )
-    return {"planner": planner, "context": context, "proposer": proposer, "brief": brief}
+    note = LlmAgent(
+        name="caregiver_note_writer", model=model, output_schema=CaregiverNote, output_key="caregiver_note_raw",
+        instruction=P.CAREGIVER_INSTRUCTION + "{caregiver_facts}\nReturn JSON only.",
+    )
+    return {"planner": planner, "context": context, "proposer": proposer, "brief": brief, "note": note}
 
 
 # ---------- 7. build ----------
@@ -502,11 +648,12 @@ def build_workflow(llm_mode: str | None = None, model: Any = None) -> Workflow:
 
         head = [("START", capture_question), (capture_question, g["planner"]), (g["planner"], plan_router)]
         planner_out, ctx_node, proposer, brief_node = plan_router, g["context"], g["proposer"], g["brief"]
-        brief_edges = [(brief_prep, brief_node)]
+        note_edges = [(pathway_builder, g["note"]), (g["note"], caregiver_note_check), (caregiver_note_check, brief_prep)]
     else:
         head = [("START", audit_planner)]
         planner_out, ctx_node, proposer, brief_node = audit_planner, context_agent, fix_proposer, brief_writer
-        brief_edges = [(brief_prep, brief_node)]
+        note_edges = [(pathway_builder, caregiver_note_writer), (caregiver_note_writer, brief_prep)]
+    brief_edges = [(brief_prep, brief_node), (brief_node, brief_assembler)]
 
     edges = head + [
         (planner_out, chain_tracer), (planner_out, flat_baseline), (planner_out, ctx_node),
@@ -517,10 +664,10 @@ def build_workflow(llm_mode: str | None = None, model: Any = None) -> Workflow:
         (fix_simulator, {"RETRY": proposer, "DONE": equity_auditor}),
         (equity_auditor, approval_gate),
         (approval_gate, handoff_to_track1),
-        (handoff_to_track1, brief_prep),
-        (replay_builder, brief_prep),
-        (working_well_finder, brief_prep),
-    ] + brief_edges
+        (handoff_to_track1, pathway_builder),
+        (replay_builder, pathway_builder),
+        (working_well_finder, pathway_builder),
+    ] + note_edges + brief_edges
     return Workflow(name="network_audit", edges=edges)
 
 
@@ -551,8 +698,15 @@ NODE_INFO = [
      "does": "Finds a late and an on-time child from the same clinic and coordinator."},
     {"id": "working_well_finder", "kind": "tool", "title": "Working-well finder",
      "does": "Finds routes and capacity that work and should be protected."},
+    {"id": "pathway_builder", "kind": "tool", "title": "Pathway builder",
+     "does": "Traces the breached path and the <=45-day route hop by hop; runs the zero-vehicle travel guardrail."},
+    {"id": "caregiver_note_writer", "kind": "llm", "title": "Caregiver note writer",
+     "does": "Writes the family's next steps with target dates in English and Spanish; dates are checked, "
+             "template fallback."},
     {"id": "brief_prep", "kind": "tool", "title": "Brief prep", "does": "Collects results for the brief."},
     {"id": "brief_writer", "kind": "llm", "title": "Brief writer", "does": "Writes the plain-language brief."},
+    {"id": "brief_assembler", "kind": "tool", "title": "Brief assembler",
+     "does": "Builds the 45-Day Pathway & Bottleneck Brief: traced paths, fix, equity, caregiver note."},
 ]
 NODE_EDGES = [
     ["audit_planner", "chain_tracer", None], ["audit_planner", "flat_baseline", None],
@@ -564,6 +718,8 @@ NODE_EDGES = [
     ["fix_proposer", "fix_simulator", None],
     ["fix_simulator", "fix_proposer", "RETRY"], ["fix_simulator", "equity_auditor", "DONE"],
     ["equity_auditor", "approval_gate", None], ["approval_gate", "handoff_to_track1", None],
-    ["handoff_to_track1", "brief_prep", None], ["replay_builder", "brief_prep", None],
-    ["working_well_finder", "brief_prep", None], ["brief_prep", "brief_writer", None],
+    ["handoff_to_track1", "pathway_builder", None], ["replay_builder", "pathway_builder", None],
+    ["working_well_finder", "pathway_builder", None], ["pathway_builder", "caregiver_note_writer", None],
+    ["caregiver_note_writer", "brief_prep", None], ["brief_prep", "brief_writer", None],
+    ["brief_writer", "brief_assembler", None],
 ]

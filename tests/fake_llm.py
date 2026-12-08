@@ -40,6 +40,10 @@ class FakeLlm(BaseLlm):
                                         "rationale": "Coordinator 012 faxes children into a hub that bounces them."}))
             else:
                 yield _text(json.dumps({"fix_type": "eval_slots", "node_id": "016", "rationale": "User proposal."}))
+        elif "You write a caregiver action note" in si:
+            # Deliberately drops the dates so the workflow's date check must fall back to the template.
+            yield _text(json.dumps({"english": "Your child will be evaluated soon. Call the coordinator.",
+                                    "spanish": "Su hijo o hija será evaluado pronto. Llame a la coordinación."}))
         else:
             yield _text("Switch coordinator 012 to e-referral: 7 of 7 late children clear the 45-day clock. "
                         "Extra slots at hub 016 clear none. Data are synthetic.")

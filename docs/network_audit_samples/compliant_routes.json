@@ -1,0 +1,687 @@
+{
+  "summary": "8 distinct <=45-day routes in the logs.",
+  "routes": [
+    {
+      "summary": "Route to copy: Clinic 001 → Coordinator 009 (e-referral, 7 d, day 7) → Eval hub 017 (e-referral, 14 d, day 21) → Vendor 027 (e-referral, 16 d, day 37): 37 days, 8 days inside day 45. Seen in 1 on-time chain(s).",
+      "coordinator_id": "SYN-PROV-NY-009",
+      "eval_hub_id": "SYN-PROV-NY-017",
+      "eval_hub_label": "Eval hub 017",
+      "observed_chain_ids": [
+        "CHAIN-NY-017"
+      ],
+      "observed_days": [
+        37.0
+      ],
+      "trace": {
+        "chain_id": "CHAIN-NY-017",
+        "clock_days": 45,
+        "n_hops": 3,
+        "total_days": 37.0,
+        "within_clock": true,
+        "days_over": 0.0,
+        "days_under": 8.0,
+        "breached_at_hop": null,
+        "tract": "36005019700",
+        "age_months": 26,
+        "concern": "Expressive Speech/Language",
+        "nodes": [
+          "SYN-PROV-NY-001",
+          "SYN-PROV-NY-009",
+          "SYN-PROV-NY-017",
+          "SYN-PROV-NY-027"
+        ],
+        "labels": [
+          "Clinic 001",
+          "Coordinator 009",
+          "Eval hub 017",
+          "Vendor 027"
+        ],
+        "hops": [
+          {
+            "hop": 1,
+            "from_id": "SYN-PROV-NY-001",
+            "from_label": "Clinic 001",
+            "to_id": "SYN-PROV-NY-009",
+            "to_label": "Coordinator 009",
+            "channel": "ehr_electronic_portal",
+            "reason": "Initial Developmental Screen Referral",
+            "is_bounce": false,
+            "days": 7.0,
+            "cumulative_days": 7.0,
+            "channel_label": "e-referral",
+            "days_left_on_clock": 38.0,
+            "past_clock": false
+          },
+          {
+            "hop": 2,
+            "from_id": "SYN-PROV-NY-009",
+            "from_label": "Coordinator 009",
+            "to_id": "SYN-PROV-NY-017",
+            "to_label": "Eval hub 017",
+            "channel": "ehr_electronic_portal",
+            "reason": "Multidisciplinary Evaluation Assignment",
+            "is_bounce": false,
+            "days": 14.0,
+            "cumulative_days": 21.0,
+            "channel_label": "e-referral",
+            "days_left_on_clock": 24.0,
+            "past_clock": false
+          },
+          {
+            "hop": 3,
+            "from_id": "SYN-PROV-NY-017",
+            "from_label": "Eval hub 017",
+            "to_id": "SYN-PROV-NY-027",
+            "to_label": "Vendor 027",
+            "channel": "ehr_electronic_portal",
+            "reason": "Post-Evaluation IFSP Therapy Authorization",
+            "is_bounce": false,
+            "days": 16.0,
+            "cumulative_days": 37.0,
+            "channel_label": "e-referral",
+            "days_left_on_clock": 8.0,
+            "past_clock": false
+          }
+        ],
+        "text": "Clinic 001 → Coordinator 009 (e-referral, 7 d, day 7) → Eval hub 017 (e-referral, 14 d, day 21) → Vendor 027 (e-referral, 16 d, day 37): 37 days, 8 days inside day 45."
+      }
+    },
+    {
+      "summary": "Route to copy: Clinic 002 → Coordinator 010 (e-referral, 9 d, day 9) → Eval hub 018 (e-referral, 14 d, day 23) → Vendor 027 (e-referral, 14 d, day 37): 37 days, 8 days inside day 45. Seen in 2 on-time chain(s).",
+      "coordinator_id": "SYN-PROV-NY-010",
+      "eval_hub_id": "SYN-PROV-NY-018",
+      "eval_hub_label": "Eval hub 018",
+      "observed_chain_ids": [
+        "CHAIN-NY-002",
+        "CHAIN-NY-042"
+      ],
+      "observed_days": [
+        37.0,
+        41.0
+      ],
+      "trace": {
+        "chain_id": "CHAIN-NY-002",
+        "clock_days": 45,
+        "n_hops": 3,
+        "total_days": 37.0,
+        "within_clock": true,
+        "days_over": 0.0,
+        "days_under": 8.0,
+        "breached_at_hop": null,
+        "tract": "36005039300",
+        "age_months": 11,
+        "concern": "Motor Milestone Delay",
+        "nodes": [
+          "SYN-PROV-NY-002",
+          "SYN-PROV-NY-010",
+          "SYN-PROV-NY-018",
+          "SYN-PROV-NY-027"
+        ],
+        "labels": [
+          "Clinic 002",
+          "Coordinator 010",
+          "Eval hub 018",
+          "Vendor 027"
+        ],
+        "hops": [
+          {
+            "hop": 1,
+            "from_id": "SYN-PROV-NY-002",
+            "from_label": "Clinic 002",
+            "to_id": "SYN-PROV-NY-010",
+            "to_label": "Coordinator 010",
+            "channel": "ehr_electronic_portal",
+            "reason": "Initial Developmental Screen Referral",
+            "is_bounce": false,
+            "days": 9.0,
+            "cumulative_days": 9.0,
+            "channel_label": "e-referral",
+            "days_left_on_clock": 36.0,
+            "past_clock": false
+          },
+          {
+            "hop": 2,
+            "from_id": "SYN-PROV-NY-010",
+            "from_label": "Coordinator 010",
+            "to_id": "SYN-PROV-NY-018",
+            "to_label": "Eval hub 018",
+            "channel": "ehr_electronic_portal",
+            "reason": "Multidisciplinary Evaluation Assignment",
+            "is_bounce": false,
+            "days": 14.0,
+            "cumulative_days": 23.0,
+            "channel_label": "e-referral",
+            "days_left_on_clock": 22.0,
+            "past_clock": false
+          },
+          {
+            "hop": 3,
+            "from_id": "SYN-PROV-NY-018",
+            "from_label": "Eval hub 018",
+            "to_id": "SYN-PROV-NY-027",
+            "to_label": "Vendor 027",
+            "channel": "ehr_electronic_portal",
+            "reason": "Post-Evaluation IFSP Therapy Authorization",
+            "is_bounce": false,
+            "days": 14.0,
+            "cumulative_days": 37.0,
+            "channel_label": "e-referral",
+            "days_left_on_clock": 8.0,
+            "past_clock": false
+          }
+        ],
+        "text": "Clinic 002 → Coordinator 010 (e-referral, 9 d, day 9) → Eval hub 018 (e-referral, 14 d, day 23) → Vendor 027 (e-referral, 14 d, day 37): 37 days, 8 days inside day 45."
+      }
+    },
+    {
+      "summary": "Route to copy: Clinic 004 → Coordinator 012 (e-referral, 8 d, day 8) → Eval hub 020 (e-referral, 14 d, day 22) → Vendor 027 (e-referral, 15 d, day 37): 37 days, 8 days inside day 45. Seen in 1 on-time chain(s).",
+      "coordinator_id": "SYN-PROV-NY-012",
+      "eval_hub_id": "SYN-PROV-NY-020",
+      "eval_hub_label": "Eval hub 020",
+      "observed_chain_ids": [
+        "CHAIN-NY-012"
+      ],
+      "observed_days": [
+        37.0
+      ],
+      "trace": {
+        "chain_id": "CHAIN-NY-012",
+        "clock_days": 45,
+        "n_hops": 3,
+        "total_days": 37.0,
+        "within_clock": true,
+        "days_over": 0.0,
+        "days_under": 8.0,
+        "breached_at_hop": null,
+        "tract": "36005027300",
+        "age_months": 21,
+        "concern": "Feeding & Sensory",
+        "nodes": [
+          "SYN-PROV-NY-004",
+          "SYN-PROV-NY-012",
+          "SYN-PROV-NY-020",
+          "SYN-PROV-NY-027"
+        ],
+        "labels": [
+          "Clinic 004",
+          "Coordinator 012",
+          "Eval hub 020",
+          "Vendor 027"
+        ],
+        "hops": [
+          {
+            "hop": 1,
+            "from_id": "SYN-PROV-NY-004",
+            "from_label": "Clinic 004",
+            "to_id": "SYN-PROV-NY-012",
+            "to_label": "Coordinator 012",
+            "channel": "ehr_electronic_portal",
+            "reason": "Initial Developmental Screen Referral",
+            "is_bounce": false,
+            "days": 8.0,
+            "cumulative_days": 8.0,
+            "channel_label": "e-referral",
+            "days_left_on_clock": 37.0,
+            "past_clock": false
+          },
+          {
+            "hop": 2,
+            "from_id": "SYN-PROV-NY-012",
+            "from_label": "Coordinator 012",
+            "to_id": "SYN-PROV-NY-020",
+            "to_label": "Eval hub 020",
+            "channel": "ehr_electronic_portal",
+            "reason": "Multidisciplinary Evaluation Assignment",
+            "is_bounce": false,
+            "days": 14.0,
+            "cumulative_days": 22.0,
+            "channel_label": "e-referral",
+            "days_left_on_clock": 23.0,
+            "past_clock": false
+          },
+          {
+            "hop": 3,
+            "from_id": "SYN-PROV-NY-020",
+            "from_label": "Eval hub 020",
+            "to_id": "SYN-PROV-NY-027",
+            "to_label": "Vendor 027",
+            "channel": "ehr_electronic_portal",
+            "reason": "Post-Evaluation IFSP Therapy Authorization",
+            "is_bounce": false,
+            "days": 15.0,
+            "cumulative_days": 37.0,
+            "channel_label": "e-referral",
+            "days_left_on_clock": 8.0,
+            "past_clock": false
+          }
+        ],
+        "text": "Clinic 004 → Coordinator 012 (e-referral, 8 d, day 8) → Eval hub 020 (e-referral, 14 d, day 22) → Vendor 027 (e-referral, 15 d, day 37): 37 days, 8 days inside day 45."
+      }
+    },
+    {
+      "summary": "Route to copy: Clinic 008 → Coordinator 012 (e-referral, 8 d, day 8) → Eval hub 020 (e-referral, 12 d, day 20) → Vendor 027 (e-referral, 17 d, day 37): 37 days, 8 days inside day 45. Seen in 1 on-time chain(s).",
+      "coordinator_id": "SYN-PROV-NY-012",
+      "eval_hub_id": "SYN-PROV-NY-020",
+      "eval_hub_label": "Eval hub 020",
+      "observed_chain_ids": [
+        "CHAIN-NY-032"
+      ],
+      "observed_days": [
+        37.0
+      ],
+      "trace": {
+        "chain_id": "CHAIN-NY-032",
+        "clock_days": 45,
+        "n_hops": 3,
+        "total_days": 37.0,
+        "within_clock": true,
+        "days_over": 0.0,
+        "days_under": 8.0,
+        "breached_at_hop": null,
+        "tract": "36089492100",
+        "age_months": 17,
+        "concern": "Feeding & Sensory",
+        "nodes": [
+          "SYN-PROV-NY-008",
+          "SYN-PROV-NY-012",
+          "SYN-PROV-NY-020",
+          "SYN-PROV-NY-027"
+        ],
+        "labels": [
+          "Clinic 008",
+          "Coordinator 012",
+          "Eval hub 020",
+          "Vendor 027"
+        ],
+        "hops": [
+          {
+            "hop": 1,
+            "from_id": "SYN-PROV-NY-008",
+            "from_label": "Clinic 008",
+            "to_id": "SYN-PROV-NY-012",
+            "to_label": "Coordinator 012",
+            "channel": "ehr_electronic_portal",
+            "reason": "Initial Developmental Screen Referral",
+            "is_bounce": false,
+            "days": 8.0,
+            "cumulative_days": 8.0,
+            "channel_label": "e-referral",
+            "days_left_on_clock": 37.0,
+            "past_clock": false
+          },
+          {
+            "hop": 2,
+            "from_id": "SYN-PROV-NY-012",
+            "from_label": "Coordinator 012",
+            "to_id": "SYN-PROV-NY-020",
+            "to_label": "Eval hub 020",
+            "channel": "ehr_electronic_portal",
+            "reason": "Multidisciplinary Evaluation Assignment",
+            "is_bounce": false,
+            "days": 12.0,
+            "cumulative_days": 20.0,
+            "channel_label": "e-referral",
+            "days_left_on_clock": 25.0,
+            "past_clock": false
+          },
+          {
+            "hop": 3,
+            "from_id": "SYN-PROV-NY-020",
+            "from_label": "Eval hub 020",
+            "to_id": "SYN-PROV-NY-027",
+            "to_label": "Vendor 027",
+            "channel": "ehr_electronic_portal",
+            "reason": "Post-Evaluation IFSP Therapy Authorization",
+            "is_bounce": false,
+            "days": 17.0,
+            "cumulative_days": 37.0,
+            "channel_label": "e-referral",
+            "days_left_on_clock": 8.0,
+            "past_clock": false
+          }
+        ],
+        "text": "Clinic 008 → Coordinator 012 (e-referral, 8 d, day 8) → Eval hub 020 (e-referral, 12 d, day 20) → Vendor 027 (e-referral, 17 d, day 37): 37 days, 8 days inside day 45."
+      }
+    },
+    {
+      "summary": "Route to copy: Clinic 006 → Coordinator 010 (e-referral, 7 d, day 7) → Eval hub 018 (e-referral, 14 d, day 21) → Vendor 027 (e-referral, 17 d, day 38): 38 days, 7 days inside day 45. Seen in 1 on-time chain(s).",
+      "coordinator_id": "SYN-PROV-NY-010",
+      "eval_hub_id": "SYN-PROV-NY-018",
+      "eval_hub_label": "Eval hub 018",
+      "observed_chain_ids": [
+        "CHAIN-NY-022"
+      ],
+      "observed_days": [
+        38.0
+      ],
+      "trace": {
+        "chain_id": "CHAIN-NY-022",
+        "clock_days": 45,
+        "n_hops": 3,
+        "total_days": 38.0,
+        "within_clock": true,
+        "days_over": 0.0,
+        "days_under": 7.0,
+        "breached_at_hop": null,
+        "tract": "36025971000",
+        "age_months": 31,
+        "concern": "Motor Milestone Delay",
+        "nodes": [
+          "SYN-PROV-NY-006",
+          "SYN-PROV-NY-010",
+          "SYN-PROV-NY-018",
+          "SYN-PROV-NY-027"
+        ],
+        "labels": [
+          "Clinic 006",
+          "Coordinator 010",
+          "Eval hub 018",
+          "Vendor 027"
+        ],
+        "hops": [
+          {
+            "hop": 1,
+            "from_id": "SYN-PROV-NY-006",
+            "from_label": "Clinic 006",
+            "to_id": "SYN-PROV-NY-010",
+            "to_label": "Coordinator 010",
+            "channel": "ehr_electronic_portal",
+            "reason": "Initial Developmental Screen Referral",
+            "is_bounce": false,
+            "days": 7.0,
+            "cumulative_days": 7.0,
+            "channel_label": "e-referral",
+            "days_left_on_clock": 38.0,
+            "past_clock": false
+          },
+          {
+            "hop": 2,
+            "from_id": "SYN-PROV-NY-010",
+            "from_label": "Coordinator 010",
+            "to_id": "SYN-PROV-NY-018",
+            "to_label": "Eval hub 018",
+            "channel": "ehr_electronic_portal",
+            "reason": "Multidisciplinary Evaluation Assignment",
+            "is_bounce": false,
+            "days": 14.0,
+            "cumulative_days": 21.0,
+            "channel_label": "e-referral",
+            "days_left_on_clock": 24.0,
+            "past_clock": false
+          },
+          {
+            "hop": 3,
+            "from_id": "SYN-PROV-NY-018",
+            "from_label": "Eval hub 018",
+            "to_id": "SYN-PROV-NY-027",
+            "to_label": "Vendor 027",
+            "channel": "ehr_electronic_portal",
+            "reason": "Post-Evaluation IFSP Therapy Authorization",
+            "is_bounce": false,
+            "days": 17.0,
+            "cumulative_days": 38.0,
+            "channel_label": "e-referral",
+            "days_left_on_clock": 7.0,
+            "past_clock": false
+          }
+        ],
+        "text": "Clinic 006 → Coordinator 010 (e-referral, 7 d, day 7) → Eval hub 018 (e-referral, 14 d, day 21) → Vendor 027 (e-referral, 17 d, day 38): 38 days, 7 days inside day 45."
+      }
+    },
+    {
+      "summary": "Route to copy: Clinic 005 → Coordinator 009 (e-referral, 9 d, day 9) → Eval hub 017 (e-referral, 14 d, day 23) → Vendor 027 (e-referral, 15 d, day 38): 38 days, 7 days inside day 45. Seen in 1 on-time chain(s).",
+      "coordinator_id": "SYN-PROV-NY-009",
+      "eval_hub_id": "SYN-PROV-NY-017",
+      "eval_hub_label": "Eval hub 017",
+      "observed_chain_ids": [
+        "CHAIN-NY-037"
+      ],
+      "observed_days": [
+        38.0
+      ],
+      "trace": {
+        "chain_id": "CHAIN-NY-037",
+        "clock_days": 45,
+        "n_hops": 3,
+        "total_days": 38.0,
+        "within_clock": true,
+        "days_over": 0.0,
+        "days_under": 7.0,
+        "breached_at_hop": null,
+        "tract": "36089491400",
+        "age_months": 22,
+        "concern": "Expressive Speech/Language",
+        "nodes": [
+          "SYN-PROV-NY-005",
+          "SYN-PROV-NY-009",
+          "SYN-PROV-NY-017",
+          "SYN-PROV-NY-027"
+        ],
+        "labels": [
+          "Clinic 005",
+          "Coordinator 009",
+          "Eval hub 017",
+          "Vendor 027"
+        ],
+        "hops": [
+          {
+            "hop": 1,
+            "from_id": "SYN-PROV-NY-005",
+            "from_label": "Clinic 005",
+            "to_id": "SYN-PROV-NY-009",
+            "to_label": "Coordinator 009",
+            "channel": "ehr_electronic_portal",
+            "reason": "Initial Developmental Screen Referral",
+            "is_bounce": false,
+            "days": 9.0,
+            "cumulative_days": 9.0,
+            "channel_label": "e-referral",
+            "days_left_on_clock": 36.0,
+            "past_clock": false
+          },
+          {
+            "hop": 2,
+            "from_id": "SYN-PROV-NY-009",
+            "from_label": "Coordinator 009",
+            "to_id": "SYN-PROV-NY-017",
+            "to_label": "Eval hub 017",
+            "channel": "ehr_electronic_portal",
+            "reason": "Multidisciplinary Evaluation Assignment",
+            "is_bounce": false,
+            "days": 14.0,
+            "cumulative_days": 23.0,
+            "channel_label": "e-referral",
+            "days_left_on_clock": 22.0,
+            "past_clock": false
+          },
+          {
+            "hop": 3,
+            "from_id": "SYN-PROV-NY-017",
+            "from_label": "Eval hub 017",
+            "to_id": "SYN-PROV-NY-027",
+            "to_label": "Vendor 027",
+            "channel": "ehr_electronic_portal",
+            "reason": "Post-Evaluation IFSP Therapy Authorization",
+            "is_bounce": false,
+            "days": 15.0,
+            "cumulative_days": 38.0,
+            "channel_label": "e-referral",
+            "days_left_on_clock": 7.0,
+            "past_clock": false
+          }
+        ],
+        "text": "Clinic 005 → Coordinator 009 (e-referral, 9 d, day 9) → Eval hub 017 (e-referral, 14 d, day 23) → Vendor 027 (e-referral, 15 d, day 38): 38 days, 7 days inside day 45."
+      }
+    },
+    {
+      "summary": "Route to copy: Clinic 007 → Coordinator 011 (e-referral, 9 d, day 9) → Eval hub 019 (e-referral, 14 d, day 23) → Vendor 027 (e-referral, 17 d, day 40): 40 days, 5 days inside day 45. Seen in 1 on-time chain(s).",
+      "coordinator_id": "SYN-PROV-NY-011",
+      "eval_hub_id": "SYN-PROV-NY-019",
+      "eval_hub_label": "Eval hub 019",
+      "observed_chain_ids": [
+        "CHAIN-NY-007"
+      ],
+      "observed_days": [
+        40.0
+      ],
+      "trace": {
+        "chain_id": "CHAIN-NY-007",
+        "clock_days": 45,
+        "n_hops": 3,
+        "total_days": 40.0,
+        "within_clock": true,
+        "days_over": 0.0,
+        "days_under": 5.0,
+        "breached_at_hop": null,
+        "tract": "36005020501",
+        "age_months": 16,
+        "concern": "Social-Communication / Autism Screen",
+        "nodes": [
+          "SYN-PROV-NY-007",
+          "SYN-PROV-NY-011",
+          "SYN-PROV-NY-019",
+          "SYN-PROV-NY-027"
+        ],
+        "labels": [
+          "Clinic 007",
+          "Coordinator 011",
+          "Eval hub 019",
+          "Vendor 027"
+        ],
+        "hops": [
+          {
+            "hop": 1,
+            "from_id": "SYN-PROV-NY-007",
+            "from_label": "Clinic 007",
+            "to_id": "SYN-PROV-NY-011",
+            "to_label": "Coordinator 011",
+            "channel": "ehr_electronic_portal",
+            "reason": "Initial Developmental Screen Referral",
+            "is_bounce": false,
+            "days": 9.0,
+            "cumulative_days": 9.0,
+            "channel_label": "e-referral",
+            "days_left_on_clock": 36.0,
+            "past_clock": false
+          },
+          {
+            "hop": 2,
+            "from_id": "SYN-PROV-NY-011",
+            "from_label": "Coordinator 011",
+            "to_id": "SYN-PROV-NY-019",
+            "to_label": "Eval hub 019",
+            "channel": "ehr_electronic_portal",
+            "reason": "Multidisciplinary Evaluation Assignment",
+            "is_bounce": false,
+            "days": 14.0,
+            "cumulative_days": 23.0,
+            "channel_label": "e-referral",
+            "days_left_on_clock": 22.0,
+            "past_clock": false
+          },
+          {
+            "hop": 3,
+            "from_id": "SYN-PROV-NY-019",
+            "from_label": "Eval hub 019",
+            "to_id": "SYN-PROV-NY-027",
+            "to_label": "Vendor 027",
+            "channel": "ehr_electronic_portal",
+            "reason": "Post-Evaluation IFSP Therapy Authorization",
+            "is_bounce": false,
+            "days": 17.0,
+            "cumulative_days": 40.0,
+            "channel_label": "e-referral",
+            "days_left_on_clock": 5.0,
+            "past_clock": false
+          }
+        ],
+        "text": "Clinic 007 → Coordinator 011 (e-referral, 9 d, day 9) → Eval hub 019 (e-referral, 14 d, day 23) → Vendor 027 (e-referral, 17 d, day 40): 40 days, 5 days inside day 45."
+      }
+    },
+    {
+      "summary": "Route to copy: Clinic 003 → Coordinator 011 (e-referral, 10 d, day 10) → Eval hub 019 (e-referral, 15 d, day 25) → Vendor 027 (e-referral, 17 d, day 42): 42 days, 3 days inside day 45. Seen in 1 on-time chain(s).",
+      "coordinator_id": "SYN-PROV-NY-011",
+      "eval_hub_id": "SYN-PROV-NY-019",
+      "eval_hub_label": "Eval hub 019",
+      "observed_chain_ids": [
+        "CHAIN-NY-027"
+      ],
+      "observed_days": [
+        42.0
+      ],
+      "trace": {
+        "chain_id": "CHAIN-NY-027",
+        "clock_days": 45,
+        "n_hops": 3,
+        "total_days": 42.0,
+        "within_clock": true,
+        "days_over": 0.0,
+        "days_under": 3.0,
+        "breached_at_hop": null,
+        "tract": "36025971300",
+        "age_months": 12,
+        "concern": "Social-Communication / Autism Screen",
+        "nodes": [
+          "SYN-PROV-NY-003",
+          "SYN-PROV-NY-011",
+          "SYN-PROV-NY-019",
+          "SYN-PROV-NY-027"
+        ],
+        "labels": [
+          "Clinic 003",
+          "Coordinator 011",
+          "Eval hub 019",
+          "Vendor 027"
+        ],
+        "hops": [
+          {
+            "hop": 1,
+            "from_id": "SYN-PROV-NY-003",
+            "from_label": "Clinic 003",
+            "to_id": "SYN-PROV-NY-011",
+            "to_label": "Coordinator 011",
+            "channel": "ehr_electronic_portal",
+            "reason": "Initial Developmental Screen Referral",
+            "is_bounce": false,
+            "days": 10.0,
+            "cumulative_days": 10.0,
+            "channel_label": "e-referral",
+            "days_left_on_clock": 35.0,
+            "past_clock": false
+          },
+          {
+            "hop": 2,
+            "from_id": "SYN-PROV-NY-011",
+            "from_label": "Coordinator 011",
+            "to_id": "SYN-PROV-NY-019",
+            "to_label": "Eval hub 019",
+            "channel": "ehr_electronic_portal",
+            "reason": "Multidisciplinary Evaluation Assignment",
+            "is_bounce": false,
+            "days": 15.0,
+            "cumulative_days": 25.0,
+            "channel_label": "e-referral",
+            "days_left_on_clock": 20.0,
+            "past_clock": false
+          },
+          {
+            "hop": 3,
+            "from_id": "SYN-PROV-NY-019",
+            "from_label": "Eval hub 019",
+            "to_id": "SYN-PROV-NY-027",
+            "to_label": "Vendor 027",
+            "channel": "ehr_electronic_portal",
+            "reason": "Post-Evaluation IFSP Therapy Authorization",
+            "is_bounce": false,
+            "days": 17.0,
+            "cumulative_days": 42.0,
+            "channel_label": "e-referral",
+            "days_left_on_clock": 3.0,
+            "past_clock": false
+          }
+        ],
+        "text": "Clinic 003 → Coordinator 011 (e-referral, 10 d, day 10) → Eval hub 019 (e-referral, 15 d, day 25) → Vendor 027 (e-referral, 17 d, day 42): 42 days, 3 days inside day 45."
+      }
+    }
+  ]
+}

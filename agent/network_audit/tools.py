@@ -40,7 +40,8 @@ def _bq_auth_headers(_ctx=None) -> dict[str, str]:
     import google.auth.transport.requests
 
     creds, _ = google.auth.default(scopes=["https://www.googleapis.com/auth/bigquery"])
-    creds.refresh(google.auth.transport.requests.Request())
+    if not creds.valid:
+        creds.refresh(google.auth.transport.requests.Request())
     headers = {"Authorization": f"Bearer {creds.token}"}
     if get_settings().project:
         headers["x-goog-user-project"] = get_settings().project

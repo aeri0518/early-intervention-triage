@@ -434,29 +434,21 @@ def equity_audit(b: Backend, fix_type: str | None = None, node_id: str | None = 
                        f"{groups['on_time']['no_vehicle_rate']:g}%."),
            "baseline": groups, "rule": "audit_* columns are joined after recommendations and never used to rank or route."}
     if fix_type == "e_referral" and node_id:
+        from .pathway import travel_guardrail  # local import: pathway builds on this module
+
         node_id = resolve_node_id(b, node_id)
-        p = b.providers().set_index("provider_id")
-        h = b.hops()
-        late = c[c["late"]]
-        far, far_low_car, dists = 0, 0, []
-        targets = h[(h["source_provider_id"] == node_id) & (h["transmission_channel"] == EREF)
-                    & h["target_provider_id"].map(p["node_role"]).eq("Multidisciplinary_Eval_Hub")]["target_provider_id"]
-        hub = targets.mode().iloc[0] if len(targets) else None
-        for r in late[late["coordinator"] == node_id].itertuples():
-            if hub is None:
-                break
-            d = _km(t.loc[r.tract, "latitude"], t.loc[r.tract, "longitude"], p.loc[hub, "latitude"], p.loc[hub, "longitude"])
-            dists.append(d)
-            if d > get_settings().far_trip_km:
-                far += 1
-                if t.loc[r.tract, "no_vehicle_rate"] >= 0.15:
-                    far_low_car += 1
-        out["after_fix"] = {"fix_type": fix_type, "node_id": node_id, "new_eval_hub": hub,
-                            "children": len(dists), "avg_km_to_eval": _r(np.mean(dists), 0) if dists else None,
-                            "over_60_km": far, "over_60_km_low_car_tract": far_low_car,
+        tg = travel_guardrail(b, coordinator_id=node_id)
+        s = get_settings()
+        out["after_fix"] = {"fix_type": fix_type, "node_id": node_id, "new_eval_hub": tg["hub_id"],
+                            "children": tg["children"], "avg_km_to_eval": tg["avg_km"],
+                            "over_60_km": tg["over_far_km"], "over_60_km_low_car_tract": tg["flagged_high"],
+                            "far_trip_km": s.far_trip_km, "distance_method": tg["distance_method"],
                             "recommendation": "Offer tele-assessment or a mobile evaluation visit, plus transport support, "
                                               "for children with long trips."}
-        out["summary"] += f" After the fix, {far} of {len(dists)} children face trips over 60 km."
+        out["travel_guardrail"] = tg
+        out["summary"] += (f" After the fix, {tg['over_far_km']} of {tg['children']} children face trips over "
+                           f"{s.far_trip_km:g} km; {tg['flagged_high']} of them live in zero-vehicle-heavy tracts "
+                           "and are flagged for tele-assessment or mobile evaluation.")
     return out
 
 

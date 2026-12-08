@@ -1,0 +1,189 @@
+{
+  "summary": "5 of 7 children would travel over 60 km to Eval hub 020; 2 of them live in tracts where at least 15% of households have no vehicle. Offer tele-assessment or mobile evaluation for those children.",
+  "coordinator_id": "SYN-PROV-NY-012",
+  "hub_id": "SYN-PROV-NY-020",
+  "hub_label": "Eval hub 020",
+  "children": 7,
+  "avg_km": 165.0,
+  "over_far_km": 5,
+  "flagged_high": 2,
+  "distance_method": "haversine on tract and provider coordinates (local)",
+  "rule": "Uses no_vehicle_rate and distance only; audit_* columns are never read.",
+  "recommendation": "Tele-assessment or a mobile evaluation visit, plus Medicaid transport, for flagged children.",
+  "checks": [
+    {
+      "chain_id": "CHAIN-NY-004",
+      "tract": "36005017500",
+      "county": "Bronx County",
+      "hub_id": "SYN-PROV-NY-020",
+      "hub_label": "Eval hub 020",
+      "km": 160.0,
+      "miles": 100.0,
+      "no_vehicle_rate": 86.2,
+      "far": true,
+      "low_car_tract": true,
+      "flag": "high",
+      "action": "Offer tele-assessment or a mobile/home evaluation visit; if an in-person visit is needed, book Medicaid transport before the evaluation date. A closer qualified hub is Eval hub 017 (1 km); check its capacity.",
+      "nearer_qualified_hubs": [
+        {
+          "hub_id": "SYN-PROV-NY-017",
+          "label": "Eval hub 017",
+          "km": 1.0
+        },
+        {
+          "hub_id": "SYN-PROV-NY-018",
+          "label": "Eval hub 018",
+          "km": 3.0
+        }
+      ],
+      "distance_method": "haversine on tract and provider coordinates (local)",
+      "thresholds": {
+        "far_trip_km": 60.0,
+        "low_car_rate_pct": 15.0
+      }
+    },
+    {
+      "chain_id": "CHAIN-NY-008",
+      "tract": "36005040702",
+      "county": "Bronx County",
+      "hub_id": "SYN-PROV-NY-020",
+      "hub_label": "Eval hub 020",
+      "km": 157.0,
+      "miles": 98.0,
+      "no_vehicle_rate": 70.8,
+      "far": true,
+      "low_car_tract": true,
+      "flag": "high",
+      "action": "Offer tele-assessment or a mobile/home evaluation visit; if an in-person visit is needed, book Medicaid transport before the evaluation date. A closer qualified hub is Eval hub 018 (2 km); check its capacity.",
+      "nearer_qualified_hubs": [
+        {
+          "hub_id": "SYN-PROV-NY-018",
+          "label": "Eval hub 018",
+          "km": 2.0
+        },
+        {
+          "hub_id": "SYN-PROV-NY-017",
+          "label": "Eval hub 017",
+          "km": 6.0
+        }
+      ],
+      "distance_method": "haversine on tract and provider coordinates (local)",
+      "thresholds": {
+        "far_trip_km": 60.0,
+        "low_car_rate_pct": 15.0
+      }
+    },
+    {
+      "chain_id": "CHAIN-NY-020",
+      "tract": "36025971200",
+      "county": "Delaware County",
+      "hub_id": "SYN-PROV-NY-020",
+      "hub_label": "Eval hub 020",
+      "km": 2.0,
+      "miles": 1.0,
+      "no_vehicle_rate": 13.5,
+      "far": false,
+      "low_car_tract": false,
+      "flag": "ok",
+      "action": "Trip is within range; no travel action needed.",
+      "nearer_qualified_hubs": [
+        {
+          "hub_id": "SYN-PROV-NY-019",
+          "label": "Eval hub 019",
+          "km": 26.0
+        }
+      ],
+      "distance_method": "haversine on tract and provider coordinates (local)",
+      "thresholds": {
+        "far_trip_km": 60.0,
+        "low_car_rate_pct": 15.0
+      }
+    },
+    {
+      "chain_id": "CHAIN-NY-024",
+      "tract": "36025970700",
+      "county": "Delaware County",
+      "hub_id": "SYN-PROV-NY-020",
+      "hub_label": "Eval hub 020",
+      "km": 20.0,
+      "miles": 13.0,
+      "no_vehicle_rate": 3.7,
+      "far": false,
+      "low_car_tract": false,
+      "flag": "ok",
+      "action": "Trip is within range; no travel action needed.",
+      "nearer_qualified_hubs": [
+        {
+          "hub_id": "SYN-PROV-NY-019",
+          "label": "Eval hub 019",
+          "km": 14.0
+        }
+      ],
+      "distance_method": "haversine on tract and provider coordinates (local)",
+      "thresholds": {
+        "far_trip_km": 60.0,
+        "low_car_rate_pct": 15.0
+      }
+    },
+    {
+      "chain_id": "CHAIN-NY-028",
+      "tract": "36089492700",
+      "county": "St. Lawrence County",
+      "hub_id": "SYN-PROV-NY-020",
+      "hub_label": "Eval hub 020",
+      "km": 253.0,
+      "miles": 157.0,
+      "no_vehicle_rate": 8.7,
+      "far": true,
+      "low_car_tract": false,
+      "flag": "watch",
+      "action": "Long trip: confirm the family can get there; offer tele-assessment or Medicaid transport.",
+      "nearer_qualified_hubs": [],
+      "distance_method": "haversine on tract and provider coordinates (local)",
+      "thresholds": {
+        "far_trip_km": 60.0,
+        "low_car_rate_pct": 15.0
+      }
+    },
+    {
+      "chain_id": "CHAIN-NY-040",
+      "tract": "36089491000",
+      "county": "St. Lawrence County",
+      "hub_id": "SYN-PROV-NY-020",
+      "hub_label": "Eval hub 020",
+      "km": 284.0,
+      "miles": 176.0,
+      "no_vehicle_rate": 4.1,
+      "far": true,
+      "low_car_tract": false,
+      "flag": "watch",
+      "action": "Long trip: confirm the family can get there; offer tele-assessment or Medicaid transport.",
+      "nearer_qualified_hubs": [],
+      "distance_method": "haversine on tract and provider coordinates (local)",
+      "thresholds": {
+        "far_trip_km": 60.0,
+        "low_car_rate_pct": 15.0
+      }
+    },
+    {
+      "chain_id": "CHAIN-NY-044",
+      "tract": "36089491700",
+      "county": "St. Lawrence County",
+      "hub_id": "SYN-PROV-NY-020",
+      "hub_label": "Eval hub 020",
+      "km": 282.0,
+      "miles": 175.0,
+      "no_vehicle_rate": 13.6,
+      "far": true,
+      "low_car_tract": false,
+      "flag": "watch",
+      "action": "Long trip: confirm the family can get there; offer tele-assessment or Medicaid transport.",
+      "nearer_qualified_hubs": [],
+      "distance_method": "haversine on tract and provider coordinates (local)",
+      "thresholds": {
+        "far_trip_km": 60.0,
+        "low_car_rate_pct": 15.0
+      }
+    }
+  ]
+}
